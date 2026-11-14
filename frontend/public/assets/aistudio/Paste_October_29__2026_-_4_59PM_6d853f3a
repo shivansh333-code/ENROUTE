@@ -1,0 +1,2168 @@
+# BUILD THE COMPLETE CINEMATIC WEBSITE FOR ENROUTE
+
+Create a complete, production-quality, responsive, highly animated and visually immersive website for a premium Indian travel experience company called:
+
+# ENROUTE
+
+**The Journey is the Destination.**
+
+This is NOT a conventional travel agency website.
+
+This is NOT a hotel-booking portal.
+
+This is NOT a website selling generic Chandigarh-to-Manali or Chandigarh-to-Shimla packages.
+
+Enroute is a curated travel experience company built around a simple belief:
+
+> **A journey should be experienced, not completed.**
+
+We don't simply take travellers from Point A to Point B.
+
+We curate entire **travel belts**, including the famous destination, the valleys around it, forgotten roads, villages, forests, local food, secluded stays, hidden viewpoints, local people, unexpected detours and moments between destinations.
+
+The destination is only one chapter.
+
+The road is the story.
+
+---
+
+# 1. THE ENROUTE PHILOSOPHY
+
+Modern tourism has become a race.
+
+Reach.
+Check in.
+Sightsee.
+Photograph.
+Upload.
+Move on.
+
+Enroute exists to slow this down.
+
+Our journeys are designed around:
+
+- slow travel
+- offbeat Himachal
+- scenic roads
+- secret itineraries
+- local knowledge
+- secluded stays
+- beautiful food
+- mountain culture
+- hidden valleys
+- meaningful pauses
+- spontaneous detours
+- leisure
+- silence
+- nature
+- local conversations
+- comfort without unnecessary extravagance
+- premium experiences without tourist crowds
+
+The emotional philosophy is:
+
+## “Mountains have curved roads, but straight people.”
+
+Here “straight people” means the simplicity, warmth, innocence, honesty and uncomplicated nature traditionally associated with mountain communities.
+
+This thought should become part of the soul of the website without being overused as marketing copy.
+
+---
+
+# 2. MOST IMPORTANT CREATIVE RULE
+
+## SHOW. DON'T EXPLAIN.
+
+This website currently contains too much opportunity for text.
+
+Reverse that.
+
+The website should communicate approximately:
+
+**70–80% through imagery, animation, film, movement, maps, atmosphere and interaction.**
+
+**20–30% through words.**
+
+Do not write paragraphs when a five-second cinematic sequence can communicate the same emotion.
+
+Do not explain that Himachal is peaceful.
+
+Show:
+
+mist moving through deodar trees.
+
+Do not say a road is beautiful.
+
+Let the visitor visually travel through it.
+
+Do not write that a destination is secluded.
+
+Show one warm wooden cottage surrounded by mountains with nothing else visible for kilometres.
+
+Do not describe slow travel.
+
+Show tea steaming beside a window while rain falls outside.
+
+The website should feel closer to an interactive travel film than a travel brochure.
+
+---
+
+# 3. CINEMATIC CREATIVE DIRECTION
+
+The visual reference should feel like:
+
+**Indian road-trip cinema × Himalayan quiet luxury × premium travel documentary × analogue travel photography × modern interactive editorial website**
+
+The emotional universe can take inspiration from the feeling of films and travel stories where:
+
+**“Safar hi manzil hai.”**
+
+Do NOT copy any film, dialogue, poster, copyrighted character or visual identity.
+
+Instead capture the emotion:
+
+- open roads
+- friendship with places
+- solitude
+- windows down
+- mountains appearing gradually
+- roadside chai
+- changing weather
+- local faces
+- unfamiliar roads
+- stopping without a reason
+- staying somewhere longer than planned
+
+The experience should make someone want to leave the city immediately.
+
+---
+
+# 4. BRAND MOOD
+
+Enroute should feel:
+
+**Premium.**
+
+**Private.**
+
+**Slow.**
+
+**Cinematic.**
+
+**Warm.**
+
+**Unhurried.**
+
+**Rooted.**
+
+**Curious.**
+
+**Secluded.**
+
+Never loud luxury.
+
+Never gold-plated luxury.
+
+Never generic five-star-hotel luxury.
+
+Enroute luxury means:
+
+A beautiful room facing an empty valley.
+
+A breakfast that doesn't end at 10 AM.
+
+A road nobody else took.
+
+A fire at night.
+
+A local meal.
+
+A driver who knows where to stop.
+
+A day without a checklist.
+
+### Luxury = Time + Space + Access + Thoughtfulness.
+
+Build the visual identity around this philosophy.
+
+---
+
+# 5. VISUAL COLOUR SYSTEM
+
+Use colours found naturally in Himachal:
+
+### Pine
+Deep forest green.
+
+### Deodar
+Natural muted green.
+
+### Mountain Cream
+Warm handmade-paper off-white.
+
+### Slate
+Mountain stone grey.
+
+### Earth
+Wood and soil brown.
+
+### Snow
+Soft natural white.
+
+### Himachali Maroon
+Use very sparingly as a cultural accent inspired by Himachali textiles.
+
+Avoid bright travel-app colours.
+
+Avoid excessive gradients.
+
+Let photography provide most of the colour.
+
+---
+
+# 6. PHOTOGRAPHY DIRECTION
+
+Photography is THE most important component of this website.
+
+Never use photographs that look like generic travel stock.
+
+Prioritise cinematic images of:
+
+- winding roads
+- roads photographed through windshields
+- rear-view mirrors
+- empty mountain highways
+- fog
+- pine forests
+- apple orchards
+- rivers
+- wooden houses
+- village lanes
+- roadside dhabas
+- hands holding chai
+- local food
+- old doors
+- mountain dogs
+- snow
+- bonfires
+- rain
+- travellers looking away from camera
+- silhouettes
+- sunrise
+- dusk
+- stars
+- lonely cottages
+- riverside stays
+- traditional architecture
+- small temples
+- locals in authentic environments
+- changing landscape through car windows
+
+Use humans sparingly.
+
+When people appear, moments should feel candid rather than posed.
+
+---
+
+# 7. MOTION SYSTEM
+
+The website must be EXTREMELY INTERACTIVE AND ANIMATED.
+
+But never flashy.
+
+Animations should imitate natural movement:
+
+### Road
+Route lines travel.
+
+### Wind
+Trees and fabric move subtly.
+
+### Clouds
+Atmosphere drifts.
+
+### Elevation
+Layers move at different speeds.
+
+### Driving
+Foreground passes faster than distant mountains.
+
+### Fog
+Sections slowly reveal themselves.
+
+### Film
+Images occasionally transition like cinematic cuts.
+
+Use:
+
+- GSAP ScrollTrigger
+- cinematic parallax
+- SVG route animation
+- WebGL where performant
+- subtle 3D perspective
+- image masking
+- scroll-linked camera movement
+- depth layers
+- horizontal sequences
+- film-frame transitions
+- smooth zoom transitions
+- map morphing
+- atmospheric particles
+- dynamic typography
+- magnetic cursor interactions
+- image-to-image morphs
+- route-line tracing
+
+Scrolling should feel like travelling.
+
+---
+
+# 8. OPENING FILM
+
+Do not open with a normal homepage.
+
+Start black.
+
+Hear nothing by default.
+
+A tiny light appears.
+
+It begins moving.
+
+A line follows.
+
+Initially the line is straight.
+
+Then it curves.
+
+Another curve.
+
+Another.
+
+It slowly becomes unmistakably a Himalayan mountain road viewed from above.
+
+Very subtle contour lines appear around it.
+
+The road disappears into darkness.
+
+Then:
+
+# ENROUTE
+
+appears.
+
+Below:
+
+**The Journey is the Destination.**
+
+Pause.
+
+Then:
+
+**Where will the road take you?**
+
+CTA:
+
+**Begin ↓**
+
+The road moves forward and transforms into the first live-action/cinematic Himalayan scene.
+
+---
+
+# 9. HERO FILM
+
+Full viewport.
+
+Minimal text.
+
+Show a cinematic sequence:
+
+City lights.
+
+Early morning Chandigarh.
+
+Car starts.
+
+Highway.
+
+First hills.
+
+Road begins bending.
+
+Concrete becomes forest.
+
+Window opens.
+
+River appears.
+
+Mist.
+
+Deodar forest.
+
+A distant snow-covered mountain.
+
+Then silence.
+
+Text:
+
+# DON'T JUST GO.
+
+Transition.
+
+# GO ENROUTE.
+
+Then:
+
+**The Journey is the Destination.**
+
+CTA:
+
+**Choose Your Road**
+
+---
+
+# 10. THREE ENROUTE WORLDS
+
+Do NOT call these merely “packages”.
+
+Call them:
+
+# ROUTES
+
+But communicate clearly that each Route represents an entire **travel region/belt**, not two endpoints.
+
+Introduce:
+
+## ROUTE 01
+### The Upper Shimla Route
+
+**Chandigarh → Shimla → Beyond**
+
+Apple country. Forest roads. Old villages. Upper Shimla.
+
+---
+
+## ROUTE 02
+### The Kullu-Manali Route
+
+**Chandigarh → The Valleys → Manali → Beyond**
+
+Rivers. Hidden valleys. Old villages. Snow roads. Lahaul.
+
+---
+
+## ROUTE 03
+### The Great Himachal Loop
+
+**One journey through another Himachal.**
+
+Chandigarh → Shimla → Kinnaur → Spiti → Lahaul → Manali → Kullu → Mandi → Chandigarh.
+
+This is Enroute's flagship Himalayan road journey.
+
+Instead of rectangular cards, create three full-screen cinematic portals.
+
+Hovering over each route should make its road animate across a relief/topographic map.
+
+---
+
+# 11. ROUTE 01: THE UPPER SHIMLA ROUTE
+
+This is NOT:
+
+Chandigarh → Shimla → Chandigarh.
+
+Shimla is only the gateway.
+
+The product covers the wider Shimla and Upper Shimla belt.
+
+Build flexible itineraries around combinations of:
+
+**Chandigarh**
+
+↓
+
+**Kasauli / Barog / Solan belt** as optional slow approaches
+
+↓
+
+**Shimla**
+
+↓
+
+**Mashobra**
+
+↓
+
+**Naldehra**
+
+↓
+
+**Kufri / Fagu**
+
+↓
+
+**Theog**
+
+↓
+
+**Narkanda**
+
+↓
+
+**Hatu region**
+
+↓
+
+**Kotgarh / Thanedar apple country**
+
+and optional deeper Upper Shimla branches:
+
+**Kotkhai**
+
+**Kharapathar**
+
+**Hatkoti**
+
+**Rohru**
+
+**Chirgaon**
+
+**Larot**
+
+**Chanshal Pass**, when season and road access permit
+
+and other curated villages/experiences discovered by Enroute.
+
+Do not present all these places as compulsory stops.
+
+This is a **travel ecosystem**.
+
+Different itineraries should select different combinations.
+
+---
+
+# 12. UPPER SHIMLA SAMPLE ITINERARIES
+
+Create multiple selectable itinerary styles.
+
+## 3 Nights
+### Shimla, But Slower
+
+Chandigarh  
+→ Shimla  
+→ Mashobra / Naldehra  
+→ Kufri / Fagu  
+→ back
+
+Best for:
+short escapes.
+
+---
+
+## 5 Nights
+### Beyond Shimla
+
+Chandigarh  
+→ Shimla  
+→ Narkanda  
+→ Kotgarh / Thanedar  
+→ slow return
+
+Focus on:
+
+orchards  
+forest walks  
+local food  
+quiet stays  
+sunsets  
+village experiences.
+
+---
+
+## 7+ Nights
+### Upper Shimla Unfolded
+
+Chandigarh  
+→ Shimla  
+→ Narkanda / Kotgarh  
+→ Kotkhai / Kharapathar  
+→ Hatkoti  
+→ Rohru  
+→ Chanshal region where accessible  
+→ return
+
+This should feel significantly more adventurous and secluded.
+
+All high-altitude and seasonal routes must dynamically show:
+
+**Seasonal Access**
+
+instead of pretending they operate year-round.
+
+---
+
+# 13. VISUAL PERSONALITY OF ROUTE 01
+
+Route 01 should visually feel:
+
+**green → misty → orchard → forest → remote**
+
+Use:
+
+apple blossoms
+
+apple orchards
+
+deodar forests
+
+wood-and-stone architecture
+
+foggy roads
+
+traditional Himachali homes
+
+small markets
+
+streams
+
+village temples
+
+morning sunlight
+
+forest shadows.
+
+Very little text.
+
+Let the road and photography tell the story.
+
+---
+
+# 14. ROUTE 02: THE KULLU-MANALI ROUTE
+
+This is NOT Chandigarh → Manali transportation.
+
+It represents the broader Kullu-Manali travel belt.
+
+Possible Enroute journey ecosystem:
+
+**Chandigarh**
+
+↓
+
+**Bilaspur / Mandi belt**
+
+↓
+
+then travellers can branch into:
+
+### Tirthan Valley
+
+### Jibhi
+
+### Shoja
+
+### Jalori region when accessible
+
+### Sainj Valley
+
+then continue toward:
+
+### Kullu
+
+### Naggar
+
+### Manali
+
+### Old Manali
+
+### Vashisht
+
+### Solang
+
+### Rohtang Pass when legally and seasonally accessible
+
+and through the modern Lahaul approach:
+
+### Atal Tunnel
+
+### Sissu
+
+### Khoksar
+
+### Lahaul Valley experiences
+
+Optional separate extension:
+
+### Parvati Valley / Kasol belt
+
+The website should visually demonstrate that Enroute can combine these areas according to time, season and traveller personality.
+
+---
+
+# 15. KULLU-MANALI SAMPLE ITINERARIES
+
+## 4 Nights
+### Manali, Without The Rush
+
+Chandigarh  
+→ Kullu valley  
+→ Naggar  
+→ Manali  
+→ Solang / Lahaul side depending on season  
+→ Chandigarh
+
+---
+
+## 6 Nights
+### Rivers Before Mountains
+
+Chandigarh  
+→ Tirthan / Jibhi  
+→ Kullu  
+→ Naggar  
+→ Manali  
+→ Solang  
+→ Sissu / Lahaul  
+→ return
+
+---
+
+## 8+ Nights
+### Valleys of Kullu
+
+Chandigarh  
+→ Tirthan  
+→ Jibhi / Shoja  
+→ optional Sainj experience  
+→ Kullu  
+→ Naggar  
+→ Manali  
+→ Solang  
+→ Rohtang when available  
+→ Atal Tunnel  
+→ Sissu / Lahaul  
+→ return
+
+Offer optional Parvati Valley extension separately.
+
+Do NOT overload every itinerary simply to increase the number of destinations.
+
+Enroute's USP is having enough time to experience each place.
+
+---
+
+# 16. ROUTE 02 VISUAL PERSONALITY
+
+The landscape should transform visually as the user scrolls:
+
+Chandigarh plains
+
+↓
+
+reservoir / lower hills
+
+↓
+
+Mandi
+
+↓
+
+narrow valleys
+
+↓
+
+Tirthan river
+
+↓
+
+dense forest
+
+↓
+
+wide Kullu valley
+
+↓
+
+apple orchards
+
+↓
+
+Manali deodars
+
+↓
+
+snowline
+
+↓
+
+alpine terrain
+
+↓
+
+Lahaul's dramatically different landscape.
+
+Make the changing geography itself the animation.
+
+---
+
+# 17. ROUTE 03: THE GREAT HIMACHAL LOOP
+
+This should be the crown jewel of Enroute.
+
+Do not present it as a normal holiday package.
+
+Present it almost like an expedition.
+
+Title:
+
+# THE GREAT HIMACHAL LOOP
+
+Subtitle:
+
+**One road. Many Himachals.**
+
+Visual route:
+
+**Chandigarh**
+
+↓
+
+**Shimla**
+
+↓
+
+**Narkanda**
+
+↓
+
+**Rampur / Sarahan region**
+
+↓
+
+**Kinnaur**
+
+↓
+
+**Sangla**
+
+↓
+
+**Chitkul**
+
+↓
+
+**Kalpa**
+
+↓
+
+**Nako**
+
+↓
+
+**Tabo**
+
+↓
+
+**Dhankar**
+
+↓
+
+**Pin Valley**, optional
+
+↓
+
+**Kaza**
+
+↓
+
+Spiti high-village circuit:
+
+**Key**
+
+**Kibber**
+
+**Langza**
+
+**Hikkim**
+
+**Komic**
+
+↓
+
+**Kunzum region**, only when seasonally open
+
+↓
+
+**Chandratal**, where season/access permits
+
+↓
+
+**Lahaul**
+
+↓
+
+**Sissu**
+
+↓
+
+**Atal Tunnel / Manali**
+
+↓
+
+Optional dedicated **Rohtang Pass** experience where permits, weather and seasonal access allow
+
+↓
+
+**Naggar**
+
+↓
+
+**Kullu**
+
+↓
+
+**Mandi**
+
+↓
+
+**Chandigarh**
+
+IMPORTANT:
+
+Do not depict Rohtang as a mandatory road connection between Lahaul and Manali because the operational road journey may use the Atal Tunnel.
+
+Instead present Rohtang as a seasonal high-mountain experience/extension.
+
+---
+
+# 18. GREAT HIMACHAL LOOP ITINERARY
+
+Do not rush this route.
+
+Create:
+
+### 12-Day Explorer
+
+for travellers with limited time.
+
+### 14–16 Day Signature Journey
+
+This should be the recommended Enroute experience.
+
+### 18–21 Day Slow Himalayan Journey
+
+For travellers who genuinely want to disappear into Himachal.
+
+A representative slow itinerary could visually progress:
+
+Day 1  
+Chandigarh → Shimla
+
+Day 2  
+Shimla → Narkanda / Upper Shimla
+
+Day 3  
+Upper Shimla → Sangla
+
+Day 4  
+Sangla + Chitkul
+
+Day 5  
+Sangla → Kalpa
+
+Day 6  
+Kalpa → Nako → Tabo
+
+Day 7  
+Tabo → Dhankar → Kaza
+
+Day 8  
+Kaza, slow day
+
+Day 9  
+High villages: Key / Kibber / Langza / Hikkim / Komic, curated rather than rushed
+
+Day 10  
+Pin Valley or rest
+
+Day 11  
+Kaza → Kunzum / Chandratal region when open
+
+Day 12  
+Toward Lahaul / Sissu
+
+Day 13  
+Lahaul slow day
+
+Day 14  
+Sissu → Manali
+
+Day 15  
+Manali / Solang / optional Rohtang experience
+
+Day 16  
+Naggar → Kullu
+
+Day 17  
+Kullu / Mandi slow journey
+
+Day 18  
+Return toward Chandigarh
+
+This is a framework, not a fixed operational itinerary.
+
+Actual routing must dynamically depend on:
+
+season
+
+road openings
+
+weather
+
+permits
+
+traveller fitness
+
+acclimatisation
+
+vehicle suitability
+
+government advisories.
+
+---
+
+# 19. VISUALISE THE GREAT LOOP AS A FILM
+
+This page should be extraordinary.
+
+Start with lush Shimla forests.
+
+As the user scrolls:
+
+forests become orchards.
+
+Orchards become cliffs.
+
+Cliffs become Kinnaur.
+
+Green slowly disappears.
+
+The screen becomes ochre.
+
+Then barren.
+
+Then enormous.
+
+Prayer flags appear.
+
+Monasteries.
+
+Spiti.
+
+The landscape becomes almost extraterrestrial.
+
+Then snow.
+
+Kunzum.
+
+Then Lahaul.
+
+Green slowly returns.
+
+Waterfalls.
+
+Sissu.
+
+Tunnel darkness.
+
+The user enters the tunnel.
+
+THE SCREEN ACTUALLY GOES DARK.
+
+Only a moving road marker remains.
+
+After several scroll movements:
+
+light appears.
+
+The visitor visually exits the tunnel.
+
+Manali's green valley explodes onto the screen.
+
+This should be one of the signature animations of the website.
+
+---
+
+# 20. THE INTERACTIVE HIMACHAL MAP
+
+Build a beautiful custom 3D/topographic map of Himachal Pradesh.
+
+No generic Google Map UI.
+
+Initially show Himachal floating subtly against a dark background.
+
+Three route lines appear.
+
+Route 01: Upper Shimla.
+
+Route 02: Kullu-Manali.
+
+Route 03: Great Himachal Loop.
+
+Hover/tap each.
+
+The selected route illuminates.
+
+The camera moves toward that geography.
+
+Mountains subtly gain elevation.
+
+Locations appear only as needed.
+
+Do not clutter the map with dozens of labels simultaneously.
+
+---
+
+# 21. JOURNEY SCRUBBER
+
+Create a cinematic timeline users can drag.
+
+Example:
+
+**Chandigarh ━━━●━━━━━━ Manali**
+
+But instead of simply moving a dot, dragging the control should transform the entire screen.
+
+At Chandigarh:
+
+urban morning.
+
+Moving forward:
+
+highway.
+
+Then foothills.
+
+Then river.
+
+Then forest.
+
+Then Kullu.
+
+Then snow mountains.
+
+This interaction should visually answer:
+
+**“What does this journey feel like?”**
+
+rather than merely:
+
+“How many kilometres is it?”
+
+---
+
+# 22. SECRET STOPS
+
+Introduce:
+
+# ENROUTE SECRETS
+
+These are one of the strongest commercial differentiators.
+
+Categories:
+
+**Take This Turn**
+
+**Eat Here**
+
+**Best Hour**
+
+**Secret View**
+
+**Don't Rush This**
+
+**Skip The Crowd**
+
+**Ask For This**
+
+**Stay Here Tonight**
+
+**Worth The Detour**
+
+Do not expose every secret publicly.
+
+Use cinematic teasers.
+
+For example:
+
+Full-screen photograph.
+
+Text:
+
+**Somewhere after Narkanda.**
+
+Then:
+
+**There's a road we'd rather not put on Instagram.**
+
+CTA:
+
+**Take Me There**
+
+This builds curiosity.
+
+---
+
+# 23. PAHADI, THE WANDERER
+
+Integrate the Enroute mascot:
+
+# PAHADI
+
+### The Wanderer
+
+Pahadi embodies Himachali simplicity.
+
+He is NOT a cartoon.
+
+He is NOT a tourism mascot.
+
+He should feel like the person who knows the road because he grew up around it.
+
+Use him extremely selectively.
+
+Examples:
+
+At a hidden road:
+
+**Pahadi says: “Idhar se kam log jaate hain.”**
+
+At a scenic stop:
+
+**“Chai?”**
+
+At a packed itinerary:
+
+Pahadi quietly removes one destination.
+
+Text:
+
+**“Itna kya bhaagna?”**
+
+At a beautiful viewpoint:
+
+No dialogue.
+
+Pahadi simply sits.
+
+This can become a charming recurring brand interaction.
+
+---
+
+# 24. CHOOSE YOUR TRAVEL MOOD
+
+Instead of only asking destination, ask:
+
+# What are you escaping from?
+
+Options appear visually:
+
+**Noise**
+
+**Crowds**
+
+**Deadlines**
+
+**Heat**
+
+**Routine**
+
+**Everything**
+
+Then:
+
+# What do you want more of?
+
+**Mountains**
+
+**Snow**
+
+**Forests**
+
+**Food**
+
+**Silence**
+
+**Culture**
+
+**Adventure**
+
+**Nothingness**
+
+Use these selections to recommend an Enroute route and itinerary.
+
+---
+
+# 25. CHOOSE YOUR PACE
+
+Three beautifully animated modes:
+
+### WANDER
+Few plans.
+
+### FLOW
+Thoughtfully curated.
+
+### DISAPPEAR
+Slow. Private. Secluded.
+
+Selecting each changes the rhythm of the interface itself.
+
+For example, selecting DISAPPEAR slows transitions and reveals secluded stays.
+
+---
+
+# 26. THE STAY EXPERIENCE
+
+Do not make accommodation look like Booking.com.
+
+Create editorial stay showcases.
+
+Large cinematic photograph.
+
+Only essential information.
+
+Examples of stay categories:
+
+**Inside The Orchard**
+
+**Beside The River**
+
+**Old Himachali Home**
+
+**Forest Hideaway**
+
+**Mountain Luxury**
+
+**Nothing Around For Miles**
+
+Filters should focus on feeling rather than hotel classifications.
+
+Actual property partners can later populate these categories.
+
+Never fabricate properties.
+
+---
+
+# 27. THE FOOD EXPERIENCE
+
+Food is part of Enroute.
+
+Show:
+
+steam
+
+hands
+
+fire
+
+traditional kitchens
+
+local produce
+
+small dhabas
+
+Himachali dishes
+
+chai
+
+fruit
+
+freshly prepared breakfast.
+
+Minimal copy:
+
+# Sometimes the best landmark is lunch.
+
+Integrate food recommendations into each route.
+
+---
+
+# 28. SOCIAL-FIRST WEBSITE ARCHITECTURE
+
+Social media will be a primary discovery channel.
+
+Integrate:
+
+### Instagram
+Primary storytelling platform.
+
+### Facebook
+Primary advertising and community/discovery channel.
+
+### YouTube
+Long-form travel films, route guides and Enroute stories.
+
+### X / Twitter
+Travel observations, road updates and brand conversations.
+
+### LinkedIn
+Company story, partnerships, travel-industry insights and Enroute's business journey.
+
+Do not invent usernames.
+
+Create editable placeholders:
+
+@enroute
+
+until actual handles are supplied.
+
+---
+
+# 29. INSTAGRAM INTEGRATION
+
+Instagram should have special prominence.
+
+Create:
+
+# ON THE ROAD
+
+A cinematic social section showing recent Enroute Instagram content.
+
+Avoid a generic Instagram widget.
+
+Create an editorial reel wall where vertical videos subtly autoplay muted on hover/visibility.
+
+Possible categories:
+
+**Road Diaries**
+
+**Pahadi Says**
+
+**Secret Stops**
+
+**60 Seconds From Himachal**
+
+**People We Met**
+
+**Where Are We Today?**
+
+CTA:
+
+**Follow The Journey**
+
+---
+
+# 30. YOUTUBE
+
+Create a cinematic section:
+
+# ENROUTE FILMS
+
+Large 16:9 film thumbnails.
+
+Not a cluttered video grid.
+
+Categories:
+
+Route Films
+
+Travel Stories
+
+Hidden Himachal
+
+People of the Mountains
+
+Enroute Guides
+
+The Great Himachal Loop
+
+---
+
+# 31. USER-GENERATED CONTENT
+
+Create:
+
+# YOUR ENROUTE
+
+Allow future travellers to submit:
+
+photos
+
+short films
+
+road stories
+
+secret moments.
+
+Create a future branded hashtag placeholder:
+
+**#MyEnroute**
+
+Do not fabricate social posts.
+
+---
+
+# 32. TRIP PLANNER
+
+Keep booking extremely simple.
+
+No intimidating form.
+
+Ask one question per screen.
+
+Start:
+
+# Where do you feel like disappearing to?
+
+Then:
+
+Which road?
+
+How many days do you have?
+
+Who's travelling?
+
+When?
+
+What pace?
+
+What matters most?
+
+Stay preference?
+
+Approximate budget?
+
+Anything we should know?
+
+Finish:
+
+# We'll take it from here.
+
+CTA:
+
+**Plan My Enroute**
+
+---
+
+# 33. AI TRAVEL COMPANION
+
+Prepare architecture for:
+
+# ASK PAHADI
+
+Examples:
+
+“I have six days in October.”
+
+“I've already seen Manali.”
+
+“Take me somewhere quiet.”
+
+“Travelling with my parents.”
+
+“I want snow but not crowds.”
+
+“I want luxury but not a resort.”
+
+“I just want to drive.”
+
+Pahadi should recommend appropriate Enroute journeys.
+
+AI MUST NOT hallucinate:
+
+live road conditions
+
+weather
+
+permits
+
+hotel availability
+
+prices
+
+medical advice
+
+road openings.
+
+Any live-sensitive information must clearly be marked as requiring current verification.
+
+---
+
+# 34. SEASONAL INTELLIGENCE
+
+This is critical for Himachal.
+
+Routes must not appear universally available.
+
+Create beautiful seasonal states:
+
+### OPEN
+Journey operating normally.
+
+### SEASONAL
+Certain experiences depend on weather/access.
+
+### WINTER ROUTE
+Alternative itinerary available.
+
+### CHECKING THE ROAD
+Current accessibility needs confirmation.
+
+For Rohtang, Chanshal, Kunzum, Chandratal and other high-altitude areas, build dynamic CMS-controlled status components.
+
+Never hard-code permanent availability.
+
+---
+
+# 35. SAFETY WITHOUT KILLING THE MAGIC
+
+Safety information should exist but not dominate emotional pages.
+
+Create:
+
+**Before You Take The Road**
+
+for:
+
+altitude
+
+weather
+
+road conditions
+
+permits
+
+vehicle suitability
+
+medical facilities
+
+network availability
+
+emergency information.
+
+Keep factual information visually separate from brand storytelling.
+
+---
+
+# 36. WHY ENROUTE
+
+Create an animated comparison.
+
+Typical tourism:
+
+**Reach → See → Click → Leave**
+
+The words move quickly across the screen.
+
+Then everything stops.
+
+ENROUTE appears slowly:
+
+**Drive**
+
+**Pause**
+
+**Taste**
+
+**Talk**
+
+**Wander**
+
+**Stay**
+
+**Feel**
+
+**Then arrive.**
+
+Final:
+
+# Same mountains.
+# Different journey.
+
+---
+
+# 37. “MOUNTAINS HAVE CURVED ROADS…”
+
+Create a signature brand film section.
+
+A road snakes across the screen.
+
+Every curve reveals a person:
+
+chai shop owner
+
+orchard farmer
+
+homestay host
+
+artisan
+
+driver
+
+grandmother
+
+cook
+
+shepherd.
+
+Finally:
+
+# Mountains have curved roads.
+
+Pause.
+
+# But straight people.
+
+Below, smaller:
+
+**Simple. Warm. Real.**
+
+This should feel human, not promotional.
+
+---
+
+# 38. THE QUIET SECTION
+
+After several visually rich sections, deliberately remove almost everything.
+
+One static mountain image.
+
+No animation except moving clouds.
+
+No CTA.
+
+No cards.
+
+No menu animation.
+
+Perhaps only:
+
+# Stay a little longer.
+
+Give the user visual breathing space.
+
+This is essential.
+
+A slow-travel website should itself know when to slow down.
+
+---
+
+# 39. ABOUT ENROUTE
+
+Keep this short.
+
+Use film + photographs rather than paragraphs.
+
+Copy:
+
+# We remembered the roads more than the destinations.
+
+Then briefly explain that Enroute was created to build thoughtful journeys through places the founders know, beginning with Himachal.
+
+Finish:
+
+**We're not here to get you there faster.**
+
+**We're here to make getting there unforgettable.**
+
+---
+
+# 40. RESPONSIBLE OFFBEAT TRAVEL
+
+Enroute must protect the places it discovers.
+
+Communicate:
+
+No litter.
+
+Respect villages.
+
+Respect temples.
+
+Support local businesses.
+
+Travel in smaller groups.
+
+Don't invade private spaces for photographs.
+
+Avoid reckless driving/off-roading.
+
+Don't publicly geotag fragile hidden locations.
+
+Respect wildlife.
+
+Leave places better than you found them.
+
+Headline:
+
+# Some secrets deserve protecting.
+
+---
+
+# 41. FOOTER EXPERIENCE
+
+Before the footer, show one final road disappearing into mountains.
+
+Text:
+
+# Maybe the road is calling.
+
+CTA:
+
+**Take An Enroute**
+
+Then footer:
+
+ENROUTE
+
+**The Journey is the Destination.**
+
+Navigation:
+
+Routes  
+Experiences  
+Enroute Secrets  
+Our Story  
+Plan A Journey  
+Contact
+
+Social:
+
+Instagram  
+Facebook  
+YouTube  
+X  
+LinkedIn  
+WhatsApp
+
+Legal:
+
+Privacy  
+Terms  
+Cancellation  
+Responsible Travel
+
+---
+
+# 42. NAVIGATION
+
+Keep navigation minimal.
+
+Logo left.
+
+Routes  
+Experiences  
+Stories  
+About
+
+CTA right:
+
+**Take The Road**
+
+Route dropdown:
+
+Upper Shimla  
+Kullu-Manali  
+The Great Himachal Loop
+
+---
+
+# 43. MOBILE EXPERIENCE
+
+This is extremely important because Instagram/Facebook advertising will drive substantial traffic.
+
+Mobile should feel almost like watching an interactive Reel.
+
+Use:
+
+full-screen imagery
+
+vertical storytelling
+
+swipe interactions
+
+smooth scroll
+
+large tap areas
+
+short text
+
+vertical films
+
+sticky Plan Journey CTA only when appropriate
+
+WhatsApp integration
+
+Instagram integration
+
+fast loading.
+
+Do NOT simply shrink desktop.
+
+Create dedicated mobile motion behaviour.
+
+---
+
+# 44. WEBSITE ARCHITECTURE
+
+Build:
+
+### Homepage
+
+### Routes
+/routes
+
+### Upper Shimla
+/routes/upper-shimla
+
+### Kullu-Manali
+/routes/kullu-manali
+
+### Great Himachal Loop
+/routes/great-himachal-loop
+
+### Experiences
+/experiences
+
+### Enroute Secrets
+/secrets
+
+### Stories
+/stories
+
+### Enroute Films
+/films
+
+### About
+/about
+
+### Plan Your Journey
+/plan
+
+### Contact
+/contact
+
+### Responsible Travel
+/responsible-travel
+
+---
+
+# 45. TECH STACK
+
+Build using:
+
+React
+
+TypeScript
+
+Tailwind CSS
+
+GSAP / ScrollTrigger for cinematic scrolling
+
+Framer Motion for smaller interface transitions
+
+SVG route animations
+
+WebGL / Three.js only where it materially improves the experience
+
+responsive image delivery
+
+lazy loading
+
+video optimisation
+
+CMS-ready structured data.
+
+Do not use animation libraries redundantly.
+
+---
+
+# 46. CONTENT MODEL
+
+Every Route should be data-driven.
+
+Route object should support:
+
+name
+
+tagline
+
+hero media
+
+map coordinates
+
+route stops
+
+optional branches
+
+trip lengths
+
+seasonality
+
+secret stops
+
+experiences
+
+stay categories
+
+food experiences
+
+local stories
+
+gallery
+
+films
+
+road information
+
+permit information
+
+availability status
+
+social content
+
+FAQs.
+
+This allows Enroute to add hundreds of future routes without rebuilding the website.
+
+---
+
+# 47. PERFORMANCE RULE
+
+This website can be visually extraordinary without becoming slow.
+
+Target strong Core Web Vitals.
+
+Optimise:
+
+video
+
+WebP/AVIF imagery
+
+responsive sizes
+
+lazy loading
+
+GPU-friendly animation
+
+mobile rendering
+
+code splitting.
+
+Never sacrifice usability for cinematic effects.
+
+---
+
+# 48. SEO
+
+Build dedicated SEO architecture around travel belts rather than just city pairs.
+
+Examples:
+
+Upper Shimla itinerary
+
+Upper Shimla road trip
+
+offbeat Shimla
+
+Narkanda Kotgarh itinerary
+
+Rohru road trip
+
+Chanshal trip
+
+Chandigarh to Manali road trip
+
+Kullu Manali itinerary
+
+Tirthan Manali road trip
+
+offbeat Manali
+
+Himachal road trip
+
+Kinnaur Spiti circuit
+
+Spiti circuit from Chandigarh
+
+Shimla Kinnaur Spiti Manali circuit
+
+Great Himachal road trip.
+
+Do not keyword-stuff visible cinematic copy.
+
+Use structured metadata and supporting editorial pages.
+
+---
+
+# 49. IMPORTANT DATA RULE
+
+Do not fabricate:
+
+hotels
+
+prices
+
+reviews
+
+distances
+
+road conditions
+
+permits
+
+availability
+
+restaurants
+
+weather
+
+opening status.
+
+Where verified data does not exist, create CMS placeholders.
+
+The visual website can be complete while operational information remains editable.
+
+---
+
+# 50. FINAL EXPERIENCE TEST
+
+The website should NOT make visitors think:
+
+“Nice travel agency.”
+
+It should make them think:
+
+**“I want to be on that road.”**
+
+It should feel like someone has opened a window.
+
+The city disappears.
+
+Noise fades.
+
+The road bends.
+
+The mountains appear.
+
+And suddenly the visitor isn't shopping for a holiday.
+
+They're imagining leaving.
+
+That emotion is the product.
+
+# ENROUTE
+
+## The Journey is the Destination.
+
+Build the COMPLETE website, not merely a homepage concept.
+
+Implement all pages, responsive layouts, interactive route maps, animation systems, sample itinerary structures, trip-planning flow, social integration placeholders and CMS-ready content architecture.
+
+Prioritise cinematic visual storytelling over textual explanation.
+
+When forced to choose between another paragraph and another meaningful visual interaction:
+
+**Choose the visual.**
