@@ -402,3 +402,4 @@ export function App() {
 }
 
 export default App;
+// This is the main application component
