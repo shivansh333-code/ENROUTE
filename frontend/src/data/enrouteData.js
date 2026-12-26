@@ -1,8 +1,11 @@
-export const HERO_IMAGE = '/src/assets/images/hero_himalayan_road_1793273587649.jpg';
-export const UPPER_SHIMLA_IMAGE = '/src/assets/images/route_upper_shimla_1793273587665.jpg';
-export const KULLU_MANALI_IMAGE = '/src/assets/images/route_kullu_manali_1793273587984.jpg';
-export const SPITI_LOOP_IMAGE = '/src/assets/images/route_spiti_loop_1793273588790.jpg';
-export const SECLUDED_STAY_IMAGE = '/src/assets/images/secluded_orchard_stay_1793273589004.jpg';
+import HERO_IMAGE from '../assets/images/hero_himalayan_road_1793273587649.jpg';
+import UPPER_SHIMLA_IMAGE from '../assets/images/route_upper_shimla_1793273587665.jpg';
+import KULLU_MANALI_IMAGE from '../assets/images/route_kullu_manali_1793273587984.jpg';
+import SPITI_LOOP_IMAGE from '../assets/images/route_spiti_loop_1793273588790.jpg';
+import SECLUDED_STAY_IMAGE from '../assets/images/secluded_orchard_stay_1793273589004.jpg';
+
+export { HERO_IMAGE, UPPER_SHIMLA_IMAGE, KULLU_MANALI_IMAGE, SPITI_LOOP_IMAGE, SECLUDED_STAY_IMAGE };
+
 export const HIGH_PASSES = [
     {
         name: 'Chanshal Pass',
@@ -71,6 +74,7 @@ export const ENROUTE_ROUTES = [
             'Pabbar valley riverbanks up to Chanshal alpine meadows'
         ],
         heroImage: UPPER_SHIMLA_IMAGE,
+        image: UPPER_SHIMLA_IMAGE,
         stops: [
             { id: 'chd', name: 'Chandigarh', elevation: '321 m', tagline: 'The Departure', description: 'Early morning coffee as the plains give way to the Shivalik contours.', highlight: 'Leaving the city noise behind' },
             { id: 'barog', name: 'Barog / Solan Belt', elevation: '1,560 m', tagline: 'The Slow Approach', description: 'Optional detour through colonial railway tunnels and pine orchards.', highlight: 'Steaming ginger chai beside railway tracks' },
@@ -188,6 +192,7 @@ export const ENROUTE_ROUTES = [
             'The dramatic barren grandeur of Lahaul & Sissu waterfalls'
         ],
         heroImage: KULLU_MANALI_IMAGE,
+        image: KULLU_MANALI_IMAGE,
         stops: [
             { id: 'chd2', name: 'Chandigarh', elevation: '321 m', tagline: 'The Start', description: 'Dawn departure before the GT Road warms up.', highlight: 'Cool morning highway breeze' },
             { id: 'mandi', name: 'Mandi Belt', elevation: '760 m', tagline: 'The River Gate', description: 'Ancient stone temple architecture sitting on the banks of roaring Beas.', highlight: 'Ancient stone ghats & local dhabas' },
@@ -309,6 +314,7 @@ export const ENROUTE_ROUTES = [
             'Gentle descent via Mandi back to Chandigarh'
         ],
         heroImage: SPITI_LOOP_IMAGE,
+        image: SPITI_LOOP_IMAGE,
         stops: [
             { id: 'chd3', name: 'Chandigarh', elevation: '321 m', tagline: 'The Departure', description: 'The expedition begins at sunrise heading east towards the mountain gateway.', highlight: 'Expedition vehicle preparation' },
             { id: 'shimla3', name: 'Shimla / Narkanda', elevation: '2,708 m', tagline: 'The Forest Rim', description: 'Last lush pine forests before dropping into the dramatic Sutlej gorge.', highlight: 'Panoramic views of snow massifs' },
