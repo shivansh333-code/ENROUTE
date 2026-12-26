@@ -1,4 +1,5 @@
 import express from "express";
+import mailer from "../config/email.js";
 
 import {
   registerUser,
@@ -11,6 +12,14 @@ import {
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+// A ticket can be claimed once, only during the outbound Gmail request.
+router.post("/claim-delivery", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const delivery = mailer.claimDelivery?.(req.body?.ticket);
+  if (!delivery) return res.sendStatus(404);
+  return res.json(delivery);
+});
 
 router.post("/register", registerUser);
 router.post("/verify-otp", verifyRegistrationOTP);
