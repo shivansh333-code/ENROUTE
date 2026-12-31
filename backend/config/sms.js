@@ -40,6 +40,7 @@ export const sendSMS = async (to, message) => {
     `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: `Basic ${credentials}`,
         "Content-Type": "application/x-www-form-urlencoded",
@@ -50,9 +51,10 @@ export const sendSMS = async (to, message) => {
 
   const result = await response.json();
 
-  if (!response.ok) {
-    console.error("Twilio SMS error:", result.message || result);
-    throw new Error(result.message || "Unable to send SMS.");
+  if (!response.ok || !result.sid || ["failed", "undelivered", "canceled"].includes(result.status)) {
+    // Never log phone numbers, OTPs or provider message bodies.
+    console.error("Twilio delivery rejected", response.status, result.code || result.error_code);
+    throw new Error("SMS delivery failed");
   }
 
   return result;
