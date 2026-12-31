@@ -8,7 +8,9 @@ import crypto from "crypto";
 import transporter from "../config/email.js";
 import {
   generateOTP,
-  sendSMS,
+  startPhoneVerification,
+  checkPhoneVerification,
+  verifyReady,
   hashOTP,
   normalizePhoneNumber,
 } from "../config/sms.js";
@@ -45,11 +47,9 @@ const sendToken = (user, res, statusCode = 200) => {
 };
 
 // Registration requires proof of both destinations, even for older clients.
-const smsReady = () => ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER"]
-  .every(key => process.env[key]?.trim());
-const registrationHash = (email, phone, emailCode, smsCode) =>
+const registrationHash = (email, phone, emailCode, verificationSid) =>
   crypto.createHmac("sha256", process.env.JWT_SECRET)
-    .update(JSON.stringify(["registration-v2", email, phone, emailCode, smsCode]))
+    .update(JSON.stringify(["registration-v3", email, phone, emailCode, verificationSid]))
     .digest("hex");
 
 // Per-process limits for this single-instance service. Expire unused entries.
@@ -81,7 +81,7 @@ export const registerUser = async (req, res) => {
   let number;
   try { number = normalizePhoneNumber(phone); }
   catch { return fail(400, "Enter a valid mobile number with country code."); }
-  if (!smsReady() || !process.env.JWT_SECRET)
+  if (!verifyReady())
     return fail(503, "Phone verification is temporarily unavailable. New registration is paused. Existing users can log in.");
   if (!reserveSend(address, number, req.ip))
     return fail(429, "Too many requests. Please wait before requesting new codes.");
@@ -89,18 +89,20 @@ export const registerUser = async (req, res) => {
     const identity = { $or: [{ email: address }, { phone: number }] };
     if (await User.exists(identity)) return fail(409, "Email or phone already registered. Please log in.");
     const emailCode = generateOTP();
-    let smsCode = generateOTP();
-    while (smsCode === emailCode) smsCode = generateOTP();
     const passwordHash = await bcrypt.hash(password, 12);
+    const verificationSid = await startPhoneVerification(number);
     await RegistrationOTP.deleteMany(identity);
     await transporter.sendMail({ to: address, code: emailCode });
-    await sendSMS(number, 'Your ENROUTE phone verification code is ' + smsCode + '. Valid for 5 minutes. Do not share it.');
     await RegistrationOTP.create({ name: name.trim(), email: address, phone: number,
-      password: passwordHash, otpHash: registrationHash(address, number, emailCode, smsCode),
+      password: passwordHash, otpHash: verificationSid + ":" + registrationHash(address, number, emailCode, verificationSid),
       expiresAt: new Date(Date.now() + OTP_TTL_MS) });
-    return res.json({ success: true, message: "Check your email and SMS for two different codes." });
+    return res.json({ success: true, message: "Check your email and SMS for both codes." });
   } catch (error) {
     console.error("Registration delivery failed", error.name, error.code || "");
+    if ([21608, 572005].includes(error.code)) return fail(400, "Use a phone verified on this Twilio trial account.");
+    if ([60203, 60212, 20429].includes(error.code)) return fail(429, "SMS limit reached. Please try again later.");
+    if (error.name === "TimeoutError") return fail(504, "Verification timed out. Please retry in a minute.");
+    if (Number.isInteger(error.code)) return fail(502, "SMS could not be sent. Trial accounts can only reach verified numbers.");
     return fail(502, "Registration could not finish. Discard any codes and retry in a minute.");
   }
 };
@@ -108,15 +110,19 @@ export const registerUser = async (req, res) => {
 export const verifyRegistrationOTP = async (req, res) => {
   const { email, otp, smsOtp } = req.body || {};
   const fail = (status, message) => res.status(status).json({ success: false, message });
-  if (typeof email !== "string" || ![otp, smsOtp].every(v => typeof v === "string" && /^\d{6}$/.test(v)) || otp === smsOtp)
-    return fail(400, "Enter the two different 6-digit email and SMS codes.");
+  if (typeof email !== "string" || ![otp, smsOtp].every(v => typeof v === "string" && /^\d{6}$/.test(v)))
+    return fail(400, "Enter both 6-digit codes from email and SMS.");
   try {
     const pending = await RegistrationOTP.findOneAndUpdate({
       email: email.trim().toLowerCase(), attempts: { $lt: 5 }, expiresAt: { $gt: new Date() }
     }, { $inc: { attempts: 1 } }, { new: true });
     if (!pending) return fail(400, "Codes expired or attempts exhausted. Start registration again.");
-    const actual = registrationHash(pending.email, pending.phone, otp, smsOtp);
-    if (!crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(pending.otpHash, "hex")))
+    const [sid, digest] = pending.otpHash.split(":");
+    if (!/^VE[0-9a-f]{32}$/i.test(sid) || !/^[0-9a-f]{64}$/.test(digest || ""))
+      return fail(400, "Please request fresh verification codes.");
+    const actual = registrationHash(pending.email, pending.phone, otp, sid);
+    if (!crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(digest, "hex")) ||
+        !(await checkPhoneVerification(pending.phone, sid, smsOtp)))
       return fail(400, "Invalid email or SMS code. Check both codes.");
     const claimed = await RegistrationOTP.findOneAndDelete({ _id: pending._id, expiresAt: { $gt: new Date() } });
     if (!claimed) return fail(400, "Codes expired or already used.");
