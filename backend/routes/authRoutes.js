@@ -26,8 +26,9 @@ router.post("/claim-delivery", (req, res) => {
 });
 
 router.get("/registration-status", (_req, res) => {
-  const available = verifyReady();
-  res.set("Cache-Control", "no-store").json({ available });
+  const email = Boolean(process.env.JWT_SECRET?.trim());
+  const sms = verifyReady();
+  res.set("Cache-Control", "no-store").json({ available: email || sms, email, sms });
 });
 
 router.post("/register", registerUser);
