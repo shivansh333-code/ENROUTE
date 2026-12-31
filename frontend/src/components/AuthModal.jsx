@@ -4,14 +4,22 @@ import { X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
-  const { login, register, verifyOTP } = useAuth();
+  const {
+    login,
+    register,
+    verifyOTP,
+    forgotPassword,
+    resetPassword,
+  } = useAuth();
 
   const [mode, setMode] = useState("login");
   const [step, setStep] = useState("details");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [otp, setOtp] = useState("");
 
   const [error, setError] = useState("");
@@ -19,11 +27,14 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
 
   if (!isOpen) return null;
 
+  const clearMessages = () => setError("");
+
   const resetRegistration = () => {
     setStep("details");
     setOtp("");
     setName("");
     setEmail("");
+    setPhone("");
     setPassword("");
     setError("");
   };
@@ -38,6 +49,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
         await register({
           name: name.trim(),
           email: email.trim().toLowerCase(),
+          phone: phone.trim(),
           password,
         });
 
@@ -51,9 +63,28 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
 
         resetRegistration();
         setMode("login");
-
         onAuthenticated?.();
         onClose();
+      } else if (mode === "forgot" && step === "details") {
+        await forgotPassword({
+          email: email.trim().toLowerCase(),
+        });
+
+        setStep("otp");
+        setOtp("");
+      } else if (mode === "forgot" && step === "otp") {
+        await resetPassword({
+          email: email.trim().toLowerCase(),
+          otp,
+          newPassword,
+        });
+
+        setMode("login");
+        setStep("details");
+        setOtp("");
+        setNewPassword("");
+        setPassword("");
+        setError("Password reset successfully. Please login.");
       } else {
         await login({
           email: email.trim().toLowerCase(),
@@ -62,7 +93,6 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
 
         setEmail("");
         setPassword("");
-
         onAuthenticated?.();
         onClose();
       }
@@ -75,6 +105,10 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
       setLoading(false);
     }
   };
+
+  const isRegistration = mode === "register";
+  const isForgot = mode === "forgot";
+  const isOTP = step === "otp";
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -100,23 +134,38 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
           <p className="text-sm text-[#8E9A92] mt-3">
             {mode === "login"
               ? "Continue your journey with us."
-              : step === "details"
-              ? "Create your traveller account."
-              : "Verify your email address."}
+              : isRegistration
+              ? isOTP
+                ? "Verify your phone number."
+                : "Create your traveller account."
+              : isOTP
+              ? "Verify OTP and create a new password."
+              : "Reset your account password."}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
 
-          {mode === "register" && step === "details" && (
-            <input
-              type="text"
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-[#FAF8F2] outline-none focus:border-[#A3B899]"
-            />
+          {isRegistration && !isOTP && (
+            <>
+              <input
+                type="text"
+                placeholder="Your name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-[#FAF8F2] outline-none focus:border-[#A3B899]"
+              />
+
+              <input
+                type="tel"
+                placeholder="Phone number (+91...)"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+                className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-[#FAF8F2] outline-none focus:border-[#A3B899]"
+              />
+            </>
           )}
 
           <input
@@ -125,21 +174,9 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            readOnly={mode === "register" && step === "otp"}
+            readOnly={isOTP}
             className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-[#FAF8F2] outline-none focus:border-[#A3B899] read-only:opacity-70"
           />
-
-          {mode === "register" && step === "details" && (
-            <input
-              type="password"
-              placeholder="Password (minimum 8 characters)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              required
-              className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-[#FAF8F2] outline-none focus:border-[#A3B899]"
-            />
-          )}
 
           {mode === "login" && (
             <input
@@ -152,11 +189,24 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
             />
           )}
 
-          {mode === "register" && step === "otp" && (
+          {isRegistration && !isOTP && (
+            <input
+              type="password"
+              placeholder="Password (minimum 8 characters)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              required
+              className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-[#FAF8F2] outline-none focus:border-[#A3B899]"
+            />
+          )}
+
+          {isOTP && (
             <>
               <p className="text-sm text-[#D5CEBF] text-center">
-                We sent a verification code to {email}.
-                Please check your inbox.
+                {isRegistration
+                  ? `We sent an OTP to ${phone}.`
+                  : "Enter the OTP sent to your registered phone number."}
               </p>
 
               <input
@@ -166,24 +216,33 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
                 placeholder="Enter 6-digit OTP"
                 value={otp}
                 onChange={(e) =>
-                  setOtp(
-                    e.target.value.replace(/\D/g, "").slice(0, 6)
-                  )
+                  setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
                 maxLength={6}
                 required
                 className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-center tracking-[0.5em] text-xl text-[#FAF8F2] outline-none focus:border-[#A3B899]"
               />
 
+              {isForgot && (
+                <input
+                  type="password"
+                  placeholder="New password (minimum 8 characters)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  minLength={8}
+                  required
+                  className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-[#FAF8F2] outline-none focus:border-[#A3B899]"
+                />
+              )}
+
               <p className="text-xs text-[#8E9A92] text-center">
                 OTP expires in 5 minutes.
-                If it expires, start registration again.
               </p>
             </>
           )}
 
           {error && (
-            <p className="text-red-400 text-sm text-center">
+            <p className="text-sm text-center text-red-400">
               {error}
             </p>
           )}
@@ -192,9 +251,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
             type="submit"
             disabled={
               loading ||
-              (mode === "register" &&
-                step === "otp" &&
-                otp.length !== 6)
+              (isOTP && otp.length !== 6)
             }
             className="w-full py-3 bg-[#FAF8F2] text-[#111A15] rounded-full text-xs font-semibold uppercase tracking-widest hover:bg-[#E8DFC5] transition-colors disabled:opacity-50"
           >
@@ -202,13 +259,35 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
               ? "Please wait..."
               : mode === "login"
               ? "Login"
-              : step === "details"
-              ? "Send Verification OTP"
-              : "Verify OTP & Create Account"}
+              : isRegistration
+              ? isOTP
+                ? "Verify OTP & Create Account"
+                : "Send Phone OTP"
+              : isOTP
+              ? "Verify OTP & Reset Password"
+              : "Send Reset OTP"}
           </button>
         </form>
 
-        {mode === "register" && step === "otp" && (
+        {mode === "login" && (
+          <div className="text-center mt-4">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("forgot");
+                setStep("details");
+                setOtp("");
+                setNewPassword("");
+                clearMessages();
+              }}
+              className="text-sm text-[#E8DFC5] hover:text-white underline underline-offset-4"
+            >
+              Forgot Password?
+            </button>
+          </div>
+        )}
+
+        {isRegistration && isOTP && (
           <div className="text-center mt-4">
             <button
               type="button"
@@ -220,19 +299,23 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
           </div>
         )}
 
-        {step === "details" && (
+        {!isOTP && (
           <div className="text-center mt-6 text-sm text-[#8E9A92]">
             {mode === "login"
               ? "New to ENROUTE? "
-              : "Already have an account? "}
+              : isRegistration
+              ? "Already have an account? "
+              : "Remembered your password? "}
 
             <button
               type="button"
               onClick={() => {
                 setMode(mode === "login" ? "register" : "login");
                 setStep("details");
-                setError("");
                 setOtp("");
+                setNewPassword("");
+                setPassword("");
+                setError("");
               }}
               className="text-[#E8DFC5] hover:text-white underline underline-offset-4"
             >

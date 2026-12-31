@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -18,7 +19,7 @@ export const AuthProvider = ({ children }) => {
       try {
         const response = await api.get("/auth/me");
         setUser(response.data.user);
-      } catch (error) {
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);
@@ -28,27 +29,33 @@ export const AuthProvider = ({ children }) => {
     checkUser();
   }, []);
 
-  // Request registration OTP
   const register = async (userData) => {
     const response = await api.post("/auth/register", userData);
     return response.data;
   };
 
-  // Verify OTP and log in automatically
   const verifyOTP = async (otpData) => {
     const response = await api.post("/auth/verify-otp", otpData);
     setUser(response.data.user);
     return response.data;
   };
 
-  // Login
   const login = async (credentials) => {
     const response = await api.post("/auth/login", credentials);
     setUser(response.data.user);
     return response.data;
   };
 
-  // Logout
+  const forgotPassword = async (data) => {
+    const response = await api.post("/auth/forgot-password", data);
+    return response.data;
+  };
+
+  const resetPassword = async (data) => {
+    const response = await api.post("/auth/reset-password", data);
+    return response.data;
+  };
+
   const logout = async () => {
     try {
       await api.post("/auth/logout");
@@ -66,6 +73,8 @@ export const AuthProvider = ({ children }) => {
         register,
         verifyOTP,
         login,
+        forgotPassword,
+        resetPassword,
         logout,
       }}
     >
@@ -74,6 +83,4 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+export const useAuth = () => useContext(AuthContext);

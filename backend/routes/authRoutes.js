@@ -1,3 +1,4 @@
+
 import express from "express";
 import mailer from "../config/email.js";
 
@@ -7,6 +8,8 @@ import {
   loginUser,
   logoutUser,
   getMe,
+  forgotPassword,
+  resetPassword,
 } from "../controllers/authController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -27,5 +30,9 @@ router.post("/verify-otp", verifyRegistrationOTP);
 router.post("/login", loginUser);
 router.post("/logout", logoutUser);
 router.get("/me", protect, getMe);
+
+// Password reset routes
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password", resetPassword);
 
 export default router;

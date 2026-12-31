@@ -1,12 +1,16 @@
+
 import crypto from "crypto";
 import TripRequest from "../models/TripRequest.js";
 import TripOTP from "../models/TripOTP.js";
 import transporter from "../config/email.js";
+import {
+  sendSMS,
+  generateOTP,
+  hashOTP,
+  normalizePhoneNumber,
+} from "../config/sms.js";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
-
-const hashOTP = (otp) =>
-  crypto.createHash("sha256").update(String(otp)).digest("hex");
 
 const escapeHtml = (value = "") =>
   String(value).replace(/[&<>"']/g, (c) => ({
@@ -32,7 +36,7 @@ const validateTripData = (data) => {
   return required.every((key) => String(data[key] ?? "").trim());
 };
 
-// STEP 1: REQUEST OTP
+// STEP 1: SEND TRIP OTP TO PHONE
 export const requestTripOTP = async (req, res) => {
   try {
     const rawTripData = req.body;
@@ -44,55 +48,48 @@ export const requestTripOTP = async (req, res) => {
       });
     }
 
-    const email = String(req.user.email).trim().toLowerCase();
+    const phone = normalizePhoneNumber(rawTripData.contactPhone);
+    const otp = generateOTP();
 
     await TripOTP.deleteMany({ user: req.user._id });
 
-    const otp = crypto.randomInt(100000, 1000000).toString();
-
     await TripOTP.create({
       user: req.user._id,
+      phone,
       otpHash: hashOTP(otp),
-      tripData: rawTripData,
+      tripData: {
+        ...rawTripData,
+        contactPhone: phone,
+      },
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
     try {
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-        to: email,
-        subject: "Confirm your ENROUTE trip request",
-        text: `Your ENROUTE trip confirmation OTP is ${otp}. It expires in 5 minutes. Do not share it.`,
-        html: `
-          <div style="font-family:Arial;padding:24px">
-            <h2>Confirm your ENROUTE trip request</h2>
-            <p>Your OTP is:</p>
-            <h1 style="letter-spacing:8px">${otp}</h1>
-            <p>It expires in 5 minutes.</p>
-            <p>Your trip request will only be submitted after verification.</p>
-          </div>
-        `,
-      });
-    } catch (emailError) {
+      await sendSMS(
+        phone,
+        `Your ENROUTE trip verification OTP is ${otp}. It expires in 5 minutes. Do not share this code.`
+      );
+    } catch (smsError) {
       await TripOTP.deleteMany({ user: req.user._id });
-      console.error("Trip OTP email error:", emailError.message);
+
+      console.error("Trip OTP SMS error:", smsError.message);
 
       return res.status(502).json({
         success: false,
-        message: "Unable to send OTP. Please try again.",
+        message: smsError.message || "Unable to send trip OTP.",
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: `Trip verification OTP sent to ${email}.`,
+      message: `Trip verification OTP sent to ${phone}.`,
     });
   } catch (error) {
     console.error("Request Trip OTP Error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to send trip verification OTP.",
+      message: error.message || "Unable to send trip verification OTP.",
     });
   }
 };
@@ -199,7 +196,6 @@ export const verifyTripOTPAndCreateRequest = async (req, res) => {
     let adminEmailSent = false;
     let customerEmailSent = false;
 
-    // EMAIL TO ADMIN / OWNER
     if (ADMIN_EMAIL) {
       try {
         await transporter.sendMail({
@@ -209,7 +205,7 @@ export const verifyTripOTPAndCreateRequest = async (req, res) => {
           html: `
             <div style="font-family:Arial,sans-serif;max-width:650px;margin:auto">
               <h2>New verified ENROUTE trip request</h2>
-              <p>A traveller verified their OTP and submitted a trip request.</p>
+              <p>A traveller verified their phone OTP and submitted a trip request.</p>
               ${detailRows}
             </div>
           `,
@@ -223,7 +219,6 @@ export const verifyTripOTPAndCreateRequest = async (req, res) => {
       console.error("ADMIN_EMAIL is not configured.");
     }
 
-    // EMAIL TO CUSTOMER
     try {
       await transporter.sendMail({
         from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
@@ -232,7 +227,7 @@ export const verifyTripOTPAndCreateRequest = async (req, res) => {
         html: `
           <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
             <h2>Hello ${escapeHtml(req.user.name)},</h2>
-            <p>Your OTP has been verified and your ENROUTE trip request is received.</p>
+            <p>Your phone OTP has been verified and your ENROUTE trip request is received.</p>
             ${detailRows}
             <p>Our team will contact you to discuss availability, itinerary and pricing.</p>
             <p>This is an enquiry, not a final travel booking.</p>
@@ -248,7 +243,7 @@ export const verifyTripOTPAndCreateRequest = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: "OTP verified. Your trip request has been submitted.",
+      message: "Phone OTP verified. Your trip request has been submitted.",
       requestId,
       adminEmailSent,
       customerEmailSent,
@@ -262,3 +257,4 @@ export const verifyTripOTPAndCreateRequest = async (req, res) => {
     });
   }
 };
+
