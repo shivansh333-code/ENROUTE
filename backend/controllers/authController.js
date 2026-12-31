@@ -8,6 +8,7 @@ import crypto from "crypto";
 import transporter from "../config/email.js";
 import {
   generateOTP,
+  sendSMS,
   hashOTP,
   normalizePhoneNumber,
 } from "../config/sms.js";
@@ -43,210 +44,90 @@ const sendToken = (user, res, statusCode = 200) => {
   });
 };
 
-// ==========================================
-// REGISTER - SEND OTP TO EMAIL
-// ==========================================
+// Registration requires proof of both destinations, even for older clients.
+const smsReady = () => ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER"]
+  .every(key => process.env[key]?.trim());
+const registrationHash = (email, phone, emailCode, smsCode) =>
+  crypto.createHmac("sha256", process.env.JWT_SECRET)
+    .update(JSON.stringify(["registration-v2", email, phone, emailCode, smsCode]))
+    .digest("hex");
+
+// Per-process limits for this single-instance service. Expire unused entries.
+const sends = new Map();
+function reserveSend(email, phone, ip) {
+  const now = Date.now();
+  for (const [key, value] of sends) if (value.until <= now) sends.delete(key);
+  const buckets = [["email:" + email, 1, 60000], ["phone:" + phone, 1, 60000],
+    ["ip:" + ip, 12, 600000], ["global", 60, 3600000]];
+  if (buckets.some(([key, max]) => (sends.get(key)?.count || 0) >= max)) return false;
+  for (const [key, , windowMs] of buckets) {
+    const slot = sends.get(key) || { count: 0, until: now + windowMs };
+    slot.count++;
+    sends.set(key, slot);
+  }
+  return true;
+}
 
 export const registerUser = async (req, res) => {
+  const fail = (status, message) => res.status(status).json({ success: false, message });
+  const { name, email, password, phone } = req.body || {};
+  if (![name, email, password, phone].every(v => typeof v === "string" && v.trim()))
+    return fail(400, "Enter your name, email, phone and password.");
+  const address = email.trim().toLowerCase();
+  if (address.length > 254 || !/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(address))
+    return fail(400, "Enter a valid email address.");
+  if (password.length < 8 || Buffer.byteLength(password) > 72)
+    return fail(400, "Use at least 8 characters and at most 72 bytes for the password.");
+  let number;
+  try { number = normalizePhoneNumber(phone); }
+  catch { return fail(400, "Enter a valid mobile number with country code."); }
+  if (!smsReady() || !process.env.JWT_SECRET)
+    return fail(503, "Phone verification is temporarily unavailable. New registration is paused. Existing users can log in.");
+  if (!reserveSend(address, number, req.ip))
+    return fail(429, "Too many requests. Please wait before requesting new codes.");
   try {
-    const { name, email, password, phone } = req.body;
-
-    if (!name || !email || !password || !phone) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Please provide name, email, password and phone number.",
-      });
-    }
-
-    if (String(password).length < 8) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 8 characters long.",
-      });
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const normalizedPhone = normalizePhoneNumber(phone);
-
-    const existingUser = await User.findOne({
-      $or: [
-        { email: normalizedEmail },
-        { phone: normalizedPhone },
-      ],
-    });
-
-    if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        code: "ALREADY_REGISTERED",
-        message: "You are already registered. Please login.",
-      });
-    }
-
-    const otp = generateOTP();
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    await RegistrationOTP.deleteOne({
-      email: normalizedEmail,
-    });
-
-    await RegistrationOTP.create({
-      name: String(name).trim(),
-      email: normalizedEmail,
-      phone: normalizedPhone,
-      password: hashedPassword,
-      otpHash: hashOTP(otp),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS),
-    });
-
-    try {
-      await transporter.sendMail({
-        from:
-          process.env.EMAIL_FROM || process.env.EMAIL_USER,
-        to: normalizedEmail,
-        subject: "ENROUTE Registration OTP",
-        text: `Your ENROUTE registration OTP is ${otp}. It expires in 5 minutes. Do not share this code.`,
-        html: `
-          <div style="font-family: Arial, sans-serif;">
-            <h2>Welcome to ENROUTE!</h2>
-            <p>Your registration OTP is:</p>
-            <h1 style="letter-spacing: 5px;">${otp}</h1>
-            <p>This OTP expires in 5 minutes.</p>
-            <p>Do not share this code with anyone.</p>
-          </div>
-        `,
-      });
-    } catch (emailError) {
-      await RegistrationOTP.deleteOne({
-        email: normalizedEmail,
-      });
-
-      console.error(
-        "Registration Email Error:",
-        emailError.message
-      );
-
-      return res.status(502).json({
-        success: false,
-        message: "Unable to send registration OTP email.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: `Verification OTP sent to ${normalizedEmail}.`,
-    });
+    const identity = { $or: [{ email: address }, { phone: number }] };
+    if (await User.exists(identity)) return fail(409, "Email or phone already registered. Please log in.");
+    const emailCode = generateOTP();
+    let smsCode = generateOTP();
+    while (smsCode === emailCode) smsCode = generateOTP();
+    const passwordHash = await bcrypt.hash(password, 12);
+    await RegistrationOTP.deleteMany(identity);
+    await transporter.sendMail({ to: address, code: emailCode });
+    await sendSMS(number, 'Your ENROUTE phone verification code is ' + smsCode + '. Valid for 5 minutes. Do not share it.');
+    await RegistrationOTP.create({ name: name.trim(), email: address, phone: number,
+      password: passwordHash, otpHash: registrationHash(address, number, emailCode, smsCode),
+      expiresAt: new Date(Date.now() + OTP_TTL_MS) });
+    return res.json({ success: true, message: "Check your email and SMS for two different codes." });
   } catch (error) {
-    console.error("Register Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Registration failed.",
-    });
+    console.error("Registration delivery failed", error.name, error.code || "");
+    return fail(502, "Registration could not finish. Discard any codes and retry in a minute.");
   }
 };
 
-// ==========================================
-// VERIFY REGISTRATION OTP
-// ==========================================
-
 export const verifyRegistrationOTP = async (req, res) => {
+  const { email, otp, smsOtp } = req.body || {};
+  const fail = (status, message) => res.status(status).json({ success: false, message });
+  if (typeof email !== "string" || ![otp, smsOtp].every(v => typeof v === "string" && /^\d{6}$/.test(v)) || otp === smsOtp)
+    return fail(400, "Enter the two different 6-digit email and SMS codes.");
   try {
-    const { email, otp } = req.body;
-
-    if (!email || !/^\d{6}$/.test(String(otp || ""))) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a valid email and 6-digit OTP.",
-      });
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-
-    const pending = await RegistrationOTP.findOne({
-      email: normalizedEmail,
-    });
-
-    if (!pending) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Registration request not found or expired. Please register again.",
-      });
-    }
-
-    if (pending.expiresAt.getTime() < Date.now()) {
-      await pending.deleteOne();
-
-      return res.status(400).json({
-        success: false,
-        message: "OTP expired. Please register again.",
-      });
-    }
-
-    if (pending.attempts >= 5) {
-      await pending.deleteOne();
-
-      return res.status(429).json({
-        success: false,
-        message:
-          "Too many incorrect attempts. Please register again.",
-      });
-    }
-
-    const submittedHash = hashOTP(otp);
-
-    const correct = crypto.timingSafeEqual(
-      Buffer.from(submittedHash, "hex"),
-      Buffer.from(pending.otpHash, "hex")
-    );
-
-    if (!correct) {
-      pending.attempts += 1;
-      await pending.save();
-
-      return res.status(400).json({
-        success: false,
-        message: "Invalid OTP.",
-      });
-    }
-
-    const existingUser = await User.findOne({
-      $or: [
-        { email: pending.email },
-        { phone: pending.phone },
-      ],
-    });
-
-    if (existingUser) {
-      await pending.deleteOne();
-
-      return res.status(409).json({
-        success: false,
-        code: "ALREADY_REGISTERED",
-        message: "You are already registered. Please login.",
-      });
-    }
-
-    const user = await User.create({
-      name: pending.name,
-      email: pending.email,
-      phone: pending.phone,
-      password: pending.password,
-      isVerified: true,
-    });
-
-    await pending.deleteOne();
-
+    const pending = await RegistrationOTP.findOneAndUpdate({
+      email: email.trim().toLowerCase(), attempts: { $lt: 5 }, expiresAt: { $gt: new Date() }
+    }, { $inc: { attempts: 1 } }, { new: true });
+    if (!pending) return fail(400, "Codes expired or attempts exhausted. Start registration again.");
+    const actual = registrationHash(pending.email, pending.phone, otp, smsOtp);
+    if (!crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(pending.otpHash, "hex")))
+      return fail(400, "Invalid email or SMS code. Check both codes.");
+    const claimed = await RegistrationOTP.findOneAndDelete({ _id: pending._id, expiresAt: { $gt: new Date() } });
+    if (!claimed) return fail(400, "Codes expired or already used.");
+    if (await User.exists({ $or: [{ email: claimed.email }, { phone: claimed.phone }] }))
+      return fail(409, "Email or phone already registered. Please log in.");
+    const user = await User.create({ name: claimed.name, email: claimed.email,
+      phone: claimed.phone, password: claimed.password, isVerified: true });
     return sendToken(user, res, 201);
   } catch (error) {
-    console.error("OTP Verification Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "OTP verification failed.",
-    });
+    if (error.code === 11000) return fail(409, "Account already registered.");
+    return fail(500, "Unable to complete registration. Please try again.");
   }
 };
 
@@ -331,22 +212,7 @@ export const forgotPassword = async (req, res) => {
     });
 
     try {
-      await transporter.sendMail({
-        from:
-          process.env.EMAIL_FROM || process.env.EMAIL_USER,
-        to: user.email,
-        subject: "ENROUTE Password Reset OTP",
-        text: `Your ENROUTE password reset OTP is ${otp}. It expires in 5 minutes. Do not share this code.`,
-        html: `
-          <div style="font-family: Arial, sans-serif;">
-            <h2>ENROUTE Password Reset</h2>
-            <p>Your password reset OTP is:</p>
-            <h1 style="letter-spacing: 5px;">${otp}</h1>
-            <p>This OTP expires in 5 minutes.</p>
-            <p>Do not share this code with anyone.</p>
-          </div>
-        `,
-      });
+      await transporter.sendMail({ to: user.email, code: otp });
     } catch (emailError) {
       await PasswordResetOTP.deleteOne({
         user: user._id,
