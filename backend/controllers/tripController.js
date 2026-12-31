@@ -1,239 +1,264 @@
-
+import crypto from "crypto";
 import TripRequest from "../models/TripRequest.js";
+import TripOTP from "../models/TripOTP.js";
 import transporter from "../config/email.js";
 
-const ADMIN_EMAIL =
-  process.env.ADMIN_EMAIL || "shivanshkaushal21@gmail.com";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+
+const hashOTP = (otp) =>
+  crypto.createHash("sha256").update(String(otp)).digest("hex");
 
 const escapeHtml = (value = "") =>
-  String(value).replace(/[&<>"']/g, (character) => {
-    const entities = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
+  String(value).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[c]));
 
-    return entities[character];
-  });
+const validateTripData = (data) => {
+  const required = [
+    "selectedRoute",
+    "duration",
+    "travelParty",
+    "season",
+    "pace",
+    "priority",
+    "stayPref",
+    "contactPhone",
+  ];
 
-export const createTripRequest = async (req, res) => {
+  return required.every((key) => String(data[key] ?? "").trim());
+};
+
+// STEP 1: REQUEST OTP
+export const requestTripOTP = async (req, res) => {
   try {
-    const {
-      selectedRoute,
-      duration,
-      travelParty,
-      season,
-      pace,
-      priority,
-      stayPref,
-      notes,
-      contactPhone,
-    } = req.body;
+    const rawTripData = req.body;
 
-    // Get name and email directly from the logged-in account.
-    const contactName = req.user.name;
-    const normalizedEmail = req.user.email.trim().toLowerCase();
-
-    // Validate required trip details.
-    if (
-      !selectedRoute ||
-      !duration ||
-      !travelParty ||
-      !season ||
-      !pace ||
-      !priority ||
-      !stayPref ||
-      !contactPhone
-    ) {
+    if (!validateTripData(rawTripData)) {
       return res.status(400).json({
         success: false,
         message: "Please complete all required trip details.",
       });
     }
 
-    if (!normalizedEmail) {
-      return res.status(400).json({
-        success: false,
-        message: "Your registered email address was not found.",
-      });
-    }
+    const email = String(req.user.email).trim().toLowerCase();
 
-    if (String(contactName || "").trim().length < 2) {
-      return res.status(400).json({
-        success: false,
-        message: "Your account name is invalid.",
-      });
-    }
+    await TripOTP.deleteMany({ user: req.user._id });
 
-    if (String(contactPhone).trim().length < 7) {
-      return res.status(400).json({
-        success: false,
-        message: "Please enter a valid phone number.",
-      });
-    }
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
-    // Save request in MongoDB.
-    const tripRequest = await TripRequest.create({
+    await TripOTP.create({
       user: req.user._id,
-
-      selectedRoute,
-      duration,
-      travelParty,
-      season,
-      pace,
-      priority,
-      stayPref,
-      notes: notes || "",
-
-      contactName: String(contactName).trim(),
-      contactEmail: normalizedEmail,
-      contactPhone: String(contactPhone).trim(),
+      otpHash: hashOTP(otp),
+      tripData: rawTripData,
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
-    const requestId = tripRequest._id.toString();
-
-    const from =
-      process.env.EMAIL_FROM || process.env.EMAIL_USER;
-
-    // Admin notification email.
-    const adminHtml = `
-      <div style="font-family:Arial,sans-serif;color:#1b2a20;max-width:650px;margin:auto;">
-        <h2 style="color:#243d2d;">New ENROUTE Trip Request</h2>
-
-        <p>A traveller has submitted a new trip enquiry.</p>
-
-        <div style="background:#f2f5f0;padding:18px;border-radius:10px;">
-          <h3>Traveller Details</h3>
-
-          <p><b>Name:</b> ${escapeHtml(contactName)}</p>
-          <p><b>Email:</b> ${escapeHtml(normalizedEmail)}</p>
-          <p><b>Phone / WhatsApp:</b> ${escapeHtml(contactPhone)}</p>
-
-          <hr />
-
-          <h3>Trip Preferences</h3>
-
-          <p><b>Request ID:</b> ${escapeHtml(requestId)}</p>
-          <p><b>Route:</b> ${escapeHtml(selectedRoute)}</p>
-          <p><b>Duration:</b> ${escapeHtml(duration)}</p>
-          <p><b>Travellers:</b> ${escapeHtml(travelParty)}</p>
-          <p><b>Season:</b> ${escapeHtml(season)}</p>
-          <p><b>Travel Pace:</b> ${escapeHtml(pace)}</p>
-          <p><b>Priority:</b> ${escapeHtml(priority)}</p>
-          <p><b>Stay Preference:</b> ${escapeHtml(stayPref)}</p>
-          <p><b>Additional Notes:</b> ${escapeHtml(notes || "None")}</p>
-        </div>
-
-        <p style="margin-top:20px;">
-          Please contact the traveller within 30 minutes.
-        </p>
-      </div>
-    `;
-
-    // Customer confirmation email.
-    const customerHtml = `
-      <div style="font-family:Arial,sans-serif;color:#26352b;max-width:600px;margin:auto;">
-
-        <div style="background:#16221c;padding:25px;border-radius:12px;color:#faf8f2;">
-          <p style="letter-spacing:4px;color:#a3b899;">WELCOME TO</p>
-          <h1 style="font-family:Georgia,serif;">ENROUTE</h1>
-        </div>
-
-        <div style="padding:22px 5px;">
-
-          <h2>Hello ${escapeHtml(contactName)},</h2>
-
-          <p>
-            Thank you for sharing your travel preferences with ENROUTE.
-            We have successfully received your trip request.
-          </p>
-
-          <div style="background:#f2f5f0;padding:18px;border-radius:10px;">
-            <h3>Your Request Details</h3>
-
-            <p><b>Request ID:</b> ${escapeHtml(requestId)}</p>
-            <p><b>Route:</b> ${escapeHtml(selectedRoute)}</p>
-            <p><b>Duration:</b> ${escapeHtml(duration)}</p>
-            <p><b>Travellers:</b> ${escapeHtml(travelParty)}</p>
-            <p><b>Season:</b> ${escapeHtml(season)}</p>
+    try {
+      await transporter.sendMail({
+        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        to: email,
+        subject: "Confirm your ENROUTE trip request",
+        text: `Your ENROUTE trip confirmation OTP is ${otp}. It expires in 5 minutes. Do not share it.`,
+        html: `
+          <div style="font-family:Arial;padding:24px">
+            <h2>Confirm your ENROUTE trip request</h2>
+            <p>Your OTP is:</p>
+            <h1 style="letter-spacing:8px">${otp}</h1>
+            <p>It expires in 5 minutes.</p>
+            <p>Your trip request will only be submitted after verification.</p>
           </div>
+        `,
+      });
+    } catch (emailError) {
+      await TripOTP.deleteMany({ user: req.user._id });
+      console.error("Trip OTP email error:", emailError.message);
 
-          <h3>What happens next?</h3>
+      return res.status(502).json({
+        success: false,
+        message: "Unable to send OTP. Please try again.",
+      });
+    }
 
-          <p>
-            An ENROUTE trip curator will review your preferences and
-            call you within <b>30 minutes</b> to discuss your journey,
-            availability and trip details.
-          </p>
+    return res.status(200).json({
+      success: true,
+      message: `Trip verification OTP sent to ${email}.`,
+    });
+  } catch (error) {
+    console.error("Request Trip OTP Error:", error.message);
 
-          <p>
-            This is a trip enquiry, not a confirmed booking.
-            Your trip will be confirmed after you discuss and agree
-            on the itinerary and pricing with our team.
-          </p>
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send trip verification OTP.",
+    });
+  }
+};
 
-          <p>Thank you for choosing ENROUTE. The road is waiting.</p>
+// STEP 2: VERIFY OTP AND CREATE TRIP
+export const verifyTripOTPAndCreateRequest = async (req, res) => {
+  try {
+    const { otp } = req.body;
 
-          <p style="color:#68766b;">Team ENROUTE</p>
-        </div>
-      </div>
-    `;
+    if (!/^\d{6}$/.test(String(otp || ""))) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter the 6-digit OTP.",
+      });
+    }
+
+    const pending = await TripOTP.findOne({
+      user: req.user._id,
+    }).sort({ createdAt: -1 });
+
+    if (!pending) {
+      return res.status(400).json({
+        success: false,
+        message: "Trip verification request not found. Please request a new OTP.",
+      });
+    }
+
+    if (pending.expiresAt.getTime() < Date.now()) {
+      await pending.deleteOne();
+
+      return res.status(400).json({
+        success: false,
+        message: "OTP expired. Please request a new one.",
+      });
+    }
+
+    if (pending.attempts >= 5) {
+      await pending.deleteOne();
+
+      return res.status(429).json({
+        success: false,
+        message: "Too many incorrect attempts. Please request a new OTP.",
+      });
+    }
+
+    const submittedHash = hashOTP(otp);
+
+    const valid = crypto.timingSafeEqual(
+      Buffer.from(submittedHash, "hex"),
+      Buffer.from(pending.otpHash, "hex")
+    );
+
+    if (!valid) {
+      pending.attempts += 1;
+      await pending.save();
+
+      return res.status(400).json({
+        success: false,
+        message: "Incorrect OTP. Please try again.",
+      });
+    }
+
+    const d = pending.tripData;
+
+    const trip = await TripRequest.create({
+      user: req.user._id,
+      selectedRoute: d.selectedRoute,
+      duration: d.duration,
+      travelParty: d.travelParty,
+      season: d.season,
+      pace: d.pace,
+      priority: d.priority,
+      stayPref: d.stayPref,
+      notes: d.notes || "",
+      contactName: req.user.name,
+      contactEmail: req.user.email,
+      contactPhone: d.contactPhone,
+    });
+
+    await pending.deleteOne();
+
+    const requestId = trip._id.toString();
+
+    const detailRows = [
+      ["Request ID", requestId],
+      ["Name", req.user.name],
+      ["Email", req.user.email],
+      ["Phone / WhatsApp", d.contactPhone],
+      ["Route", d.selectedRoute],
+      ["Duration", d.duration],
+      ["Travellers", d.travelParty],
+      ["Season", d.season],
+      ["Travel pace", d.pace],
+      ["Priority", d.priority],
+      ["Stay preference", d.stayPref],
+      ["Notes", d.notes || "None"],
+    ]
+      .map(
+        ([label, value]) =>
+          `<p><b>${label}:</b> ${escapeHtml(value)}</p>`
+      )
+      .join("");
 
     let adminEmailSent = false;
     let customerEmailSent = false;
 
-    // Send admin notification.
-    try {
-      await transporter.sendMail({
-        from,
-        to: ADMIN_EMAIL,
-        subject: `New ENROUTE Trip Request - ${contactName}`,
-        html: adminHtml,
-      });
+    // EMAIL TO ADMIN / OWNER
+    if (ADMIN_EMAIL) {
+      try {
+        await transporter.sendMail({
+          from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+          to: ADMIN_EMAIL,
+          subject: `New ENROUTE Trip Request - ${req.user.name}`,
+          html: `
+            <div style="font-family:Arial,sans-serif;max-width:650px;margin:auto">
+              <h2>New verified ENROUTE trip request</h2>
+              <p>A traveller verified their OTP and submitted a trip request.</p>
+              ${detailRows}
+            </div>
+          `,
+        });
 
-      adminEmailSent = true;
-    } catch (emailError) {
-      console.error(
-        "Admin Trip Email Error:",
-        emailError.message
-      );
+        adminEmailSent = true;
+      } catch (mailError) {
+        console.error("Admin Trip Email Error:", mailError.message);
+      }
+    } else {
+      console.error("ADMIN_EMAIL is not configured.");
     }
 
-    // Send confirmation to the registered Gmail.
+    // EMAIL TO CUSTOMER
     try {
       await transporter.sendMail({
-        from,
-        to: normalizedEmail,
+        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        to: req.user.email,
         subject: "Your ENROUTE Trip Request Has Been Received",
-        html: customerHtml,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+            <h2>Hello ${escapeHtml(req.user.name)},</h2>
+            <p>Your OTP has been verified and your ENROUTE trip request is received.</p>
+            ${detailRows}
+            <p>Our team will contact you to discuss availability, itinerary and pricing.</p>
+            <p>This is an enquiry, not a final travel booking.</p>
+            <p>Team ENROUTE</p>
+          </div>
+        `,
       });
 
       customerEmailSent = true;
-    } catch (emailError) {
-      console.error(
-        "Customer Confirmation Email Error:",
-        emailError.message
-      );
+    } catch (mailError) {
+      console.error("Customer Trip Email Error:", mailError.message);
     }
 
     return res.status(201).json({
       success: true,
-      message: customerEmailSent
-        ? "Trip request submitted successfully. Confirmation email sent to your registered email."
-        : "Trip request saved successfully, but confirmation email could not be sent.",
+      message: "OTP verified. Your trip request has been submitted.",
       requestId,
       adminEmailSent,
       customerEmailSent,
     });
-
   } catch (error) {
-    console.error("Trip Request Error:", error.message);
+    console.error("Verify Trip OTP Error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to submit your trip request. Please try again.",
+      message: "Unable to verify OTP and submit trip request.",
     });
   }
 };

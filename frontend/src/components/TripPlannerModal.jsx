@@ -33,6 +33,8 @@ export const TripPlannerModal = ({
   const [notes, setNotes] = useState("");
 
   const [contactPhone, setContactPhone] = useState("");
+  const [tripOtp, setTripOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -89,13 +91,22 @@ export const TripPlannerModal = ({
     try {
       setIsSubmitting(true);
 
-      await api.post("/trips", tripData);
+      if (!otpSent) {
+        await api.post("/trips/request-otp", tripData);
 
-      setIsSubmitted(true);
+        setOtpSent(true);
+        setTripOtp("");
+      } else {
+        await api.post("/trips/verify-otp", {
+          otp: tripOtp,
+        });
+
+        setIsSubmitted(true);
+      }
     } catch (error) {
       setSubmitError(
         error.response?.data?.message ||
-        "Unable to submit your trip request. Please try again."
+          "Unable to process your trip request. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -455,6 +466,35 @@ export const TripPlannerModal = ({
                     Summary: {selectedRoute} · {duration} · {travelParty} · {season}
                   </div>
 
+                  {otpSent && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-[#D5CEBF]">
+                        A 6-digit OTP has been sent to your registered email:
+                        {" "}{user?.email}
+                      </p>
+
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        required
+                        value={tripOtp}
+                        onChange={(e) =>
+                          setTripOtp(
+                            e.target.value.replace(/\D/g, "").slice(0, 6)
+                          )
+                        }
+                        placeholder="Enter 6-digit OTP"
+                        className="w-full bg-[#0B130F] border border-white/10 rounded-xl px-4 py-3 text-center tracking-[0.5em] text-lg text-white focus:outline-none focus:border-[#A3B899]"
+                      />
+
+                      <p className="text-[11px] text-[#8E9A92]">
+                        OTP expires in 5 minutes.
+                      </p>
+                    </div>
+                  )}
+
                   {submitError && (
                     <p className="text-xs text-red-400">
                       {submitError}
@@ -463,11 +503,19 @@ export const TripPlannerModal = ({
 
                   <button
                     type="submit"
-                    disabled={isSubmitting || !user}
+                    disabled={
+                      isSubmitting ||
+                      !user ||
+                      (otpSent && tripOtp.length !== 6)
+                    }
                     className="w-full py-3 bg-[#FAF8F2] text-[#111A15] text-xs font-semibold uppercase tracking-widest rounded-full hover:bg-[#E8DFC5] transition-colors flex items-center justify-center gap-2 shadow-xl disabled:opacity-50"
                   >
                     <span>
-                      {isSubmitting ? "Submitting..." : "Plan My Enroute"}
+                      {isSubmitting
+                        ? "Please wait..."
+                        : otpSent
+                        ? "Verify OTP & Submit Request"
+                        : "Send OTP to Email"}
                     </span>
 
                     <Send className="w-3.5 h-3.5" />
