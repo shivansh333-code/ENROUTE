@@ -8,10 +8,7 @@ const passwordResetOTPSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-    phone: {
-      type: String,
-      required: true,
-    },
+    phone: { type: String, trim: true, default: "" },
     otpHash: {
       type: String,
       required: true,
