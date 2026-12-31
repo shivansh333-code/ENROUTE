@@ -20,6 +20,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [smsOtp, setSmsOtp] = useState("");
   const [otp, setOtp] = useState("");
 
   const [error, setError] = useState("");
@@ -30,6 +31,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
   const clearMessages = () => setError("");
 
   const resetRegistration = () => {
+    setSmsOtp("");
     setStep("details");
     setOtp("");
     setName("");
@@ -46,6 +48,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
 
     try {
       if (mode === "register" && step === "details") {
+        setSmsOtp("");
         await register({
           name: name.trim(),
           email: email.trim().toLowerCase(),
@@ -59,6 +62,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
         await verifyOTP({
           email: email.trim().toLowerCase(),
           otp,
+          smsOtp,
         });
 
         resetRegistration();
@@ -112,11 +116,11 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative w-full max-w-md bg-[#16221C] border border-white/10 rounded-2xl p-7 shadow-2xl">
+      <div className="relative max-h-[90dvh] overflow-y-auto w-full max-w-md bg-[#16221C] border border-white/10 rounded-2xl p-7 shadow-2xl">
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => { resetRegistration(); setNewPassword(""); onClose(); }}
           className="absolute top-5 right-5 text-[#8E9A92] hover:text-white"
         >
           <X size={22} />
@@ -136,7 +140,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
               ? "Continue your journey with us."
               : isRegistration
               ? isOTP
-                ? "Verify your phone number."
+                ? "Verify your email and mobile number."
                 : "Create your traveller account."
               : isOTP
               ? "Verify OTP and create a new password."
@@ -205,15 +209,16 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
             <>
               <p className="text-sm text-[#D5CEBF] text-center">
                 {isRegistration
-                  ? `We sent an OTP to ${phone}.`
-                  : "Enter the OTP sent to your registered phone number."}
+                  ? `Enter the email code for ${email} and the separate SMS code for ${phone}.`
+                  : "Enter the reset code sent to your registered email."}
               </p>
 
               <input
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="Enter 6-digit OTP"
+                placeholder="Email code"
+                aria-label="Email verification code"
                 value={otp}
                 onChange={(e) =>
                   setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
@@ -222,6 +227,20 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
                 required
                 className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-center tracking-[0.5em] text-xl text-[#FAF8F2] outline-none focus:border-[#A3B899]"
               />
+
+              {isRegistration && (
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="SMS verification code"
+                  placeholder="SMS code"
+                  value={smsOtp}
+                  onChange={(e) => setSmsOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  maxLength={6}
+                  required
+                  className="w-full bg-[#111A15] border border-white/10 rounded-lg px-4 py-3 text-center tracking-[0.5em] text-xl text-[#FAF8F2] outline-none focus:border-[#A3B899]"
+                />
+              )}
 
               {isForgot && (
                 <input
@@ -236,7 +255,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
               )}
 
               <p className="text-xs text-[#8E9A92] text-center">
-                OTP expires in 5 minutes.
+                {isRegistration ? "Both codes expire in 5 minutes." : "Code expires in 5 minutes."}
               </p>
             </>
           )}
@@ -251,7 +270,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
             type="submit"
             disabled={
               loading ||
-              (isOTP && otp.length !== 6)
+              (isOTP && (otp.length !== 6 || (isRegistration && smsOtp.length !== 6)))
             }
             className="w-full py-3 bg-[#FAF8F2] text-[#111A15] rounded-full text-xs font-semibold uppercase tracking-widest hover:bg-[#E8DFC5] transition-colors disabled:opacity-50"
           >
@@ -261,8 +280,8 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
               ? "Login"
               : isRegistration
               ? isOTP
-                ? "Verify OTP & Create Account"
-                : "Send Phone OTP"
+                ? "Verify both codes & Create Account"
+                : "Send email and SMS codes"
               : isOTP
               ? "Verify OTP & Reset Password"
               : "Send Reset OTP"}
@@ -291,10 +310,10 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
           <div className="text-center mt-4">
             <button
               type="button"
-              onClick={resetRegistration}
+              onClick={() => { setStep("details"); setOtp(""); setSmsOtp(""); setError(""); }}
               className="text-sm text-[#E8DFC5] hover:text-white underline underline-offset-4"
             >
-              Start registration again
+              Edit details or request new codes
             </button>
           </div>
         )}
