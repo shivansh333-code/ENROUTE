@@ -11,7 +11,6 @@ import {
   startPhoneVerification,
   checkPhoneVerification,
   verifyReady,
-  hashOTP,
   normalizePhoneNumber,
 } from "../config/sms.js";
 
@@ -39,325 +38,154 @@ const sendToken = (user, res, statusCode = 200) => {
     user: {
       id: user._id,
       name: user.name,
-      email: user.email,
+      email: emailFor(user),
       phone: user.phone || "",
       profileImage: user.profileImage,
     },
   });
 };
 
-// Registration requires proof of both destinations, even for older clients.
-const registrationHash = (email, phone, emailCode, verificationSid) =>
-  crypto.createHmac("sha256", process.env.JWT_SECRET)
-    .update(JSON.stringify(["registration-v3", email, phone, emailCode, verificationSid]))
-    .digest("hex");
+// The existing unique email index is also the login key for SMS-only
+// accounts. Its reserved tel: namespace can never be a valid email address.
+function contact(body = {}) {
+  const channel = body.channel ?? "email";
+  if (channel === "sms" && typeof body.phone === "string") {
+    try {
+      const phone = normalizePhoneNumber(body.phone);
+      return { channel, phone, key: "tel:" + phone };
+    } catch { return null; }
+  }
+  if (channel !== "email" || typeof body.email !== "string") return null;
+  const key = body.email.trim().toLowerCase();
+  if (key.startsWith("tel:") || key.length > 254 || !/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(key)) return null;
+  return { channel, key, phone: "" };
+}
 
-// Per-process limits for this single-instance service. Expire unused entries.
-const sends = new Map();
-function reserveSend(email, phone, ip) {
+const emailFor = user => user.email.startsWith("tel:") ? "" : user.email;
+const unavailable = target => !process.env.JWT_SECRET || (target.phone && !verifyReady());
+const fail = (res, status, message) => res.status(status).json({ success: false, message });
+const wrong = res => fail(res, 400, "Invalid or expired code. Check the latest code or request another.");
+const validPassword = value => typeof value === "string" && value.length >= 8 && Buffer.byteLength(value) <= 72;
+const passwordHint = "Use at least 8 characters and at most 72 bytes for the password.";
+const nextSend = new Map();
+function allowSend(target) {
   const now = Date.now();
-  for (const [key, value] of sends) if (value.until <= now) sends.delete(key);
-  const buckets = [["email:" + email, 1, 60000], ["phone:" + phone, 1, 60000],
-    ["ip:" + ip, 12, 600000], ["global", 60, 3600000]];
-  if (buckets.some(([key, max]) => (sends.get(key)?.count || 0) >= max)) return false;
-  for (const [key, , windowMs] of buckets) {
-    const slot = sends.get(key) || { count: 0, until: now + windowMs };
-    slot.count++;
-    sends.set(key, slot);
+  for (const [key, bucket] of nextSend) if (bucket.end <= now) nextSend.delete(key);
+  const limits = [[target.key, 1, 60000], [target.channel, 60, 3600000]];
+  if (limits.some(([k, n]) => nextSend.get(k)?.count >= n)) return false;
+  for (const [k, , ms] of limits) {
+    const bucket = nextSend.get(k) || { count: 0, end: now + ms };
+    bucket.count++;
+    nextSend.set(k, bucket);
   }
   return true;
 }
 
+const digest = (purpose, target, otp) => crypto.createHmac("sha256", process.env.JWT_SECRET)
+  .update(JSON.stringify([purpose, target.key, otp])).digest("hex");
+
+async function deliver(target, purpose) {
+  if (target.phone) return "sms:" + await startPhoneVerification(target.phone);
+  const code = generateOTP();
+  await transporter.sendMail({ to: target.key, code });
+  return "email:" + digest(purpose, target, code);
+}
+
+async function consume(Model, filter, target, purpose, otp) {
+  if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) return null;
+  const pending = await Model.findOneAndUpdate({ ...filter, attempts: { $lt: 5 },
+    expiresAt: { $gt: new Date() } }, { $inc: { attempts: 1 } }, { new: true });
+  if (!pending || (pending.phone || "") !== target.phone) return null;
+  const [channel, proof] = pending.otpHash.split(":");
+  if (channel !== target.channel) return null;
+  if (target.phone) {
+    if (!/^VE[0-9a-f]{32}$/i.test(proof) || !await checkPhoneVerification(target.phone, proof, otp)) return null;
+  } else if (!/^[0-9a-f]{64}$/.test(proof) || !crypto.timingSafeEqual(
+    Buffer.from(proof, "hex"), Buffer.from(digest(purpose, target, otp), "hex"))) return null;
+  return Model.findOneAndDelete({ _id: pending._id, otpHash: pending.otpHash, expiresAt: { $gt: new Date() } });
+}
+
+function deliveryError(res, error, target) {
+  console.error("Verification failed", target.channel, error.name, error.code || "");
+  if (target.phone) return fail(res, 502, "SMS unavailable. Use a verified trial number or choose Email.");
+  return fail(res, 502, "Email could not be sent. Try again in a minute.");
+}
+
+const identity = t => t.phone ? { $or: [{ email: t.key }, { phone: t.phone }] } : { email: t.key };
 export const registerUser = async (req, res) => {
-  const fail = (status, message) => res.status(status).json({ success: false, message });
-  const { name, email, password, phone } = req.body || {};
-  if (![name, email, password, phone].every(v => typeof v === "string" && v.trim()))
-    return fail(400, "Enter your name, email, phone and password.");
-  const address = email.trim().toLowerCase();
-  if (address.length > 254 || !/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(address))
-    return fail(400, "Enter a valid email address.");
-  if (password.length < 8 || Buffer.byteLength(password) > 72)
-    return fail(400, "Use at least 8 characters and at most 72 bytes for the password.");
-  let number;
-  try { number = normalizePhoneNumber(phone); }
-  catch { return fail(400, "Enter a valid mobile number with country code."); }
-  if (!verifyReady())
-    return fail(503, "Phone verification is temporarily unavailable. New registration is paused. Existing users can log in.");
-  if (!reserveSend(address, number, req.ip))
-    return fail(429, "Too many requests. Please wait before requesting new codes.");
+  const target = contact(req.body);
+  const { name, password } = req.body || {};
+  if (!target || typeof name !== "string" || !name.trim()) return fail(res, 400, "Enter your name and a valid email or mobile number.");
+  if (!validPassword(password)) return fail(res, 400, passwordHint);
+  if (unavailable(target)) return fail(res, 503, "Selected method unavailable. Choose another method.");
+  if (!allowSend(target)) return fail(res, 429, "Please wait before requesting another code.");
   try {
-    const identity = { $or: [{ email: address }, { phone: number }] };
-    if (await User.exists(identity)) return fail(409, "Email or phone already registered. Please log in.");
-    const emailCode = generateOTP();
+    if (await User.exists(identity(target))) return fail(res, 409, "Already registered. Log in with your original sign-in method.");
     const passwordHash = await bcrypt.hash(password, 12);
-    const verificationSid = await startPhoneVerification(number);
-    await RegistrationOTP.deleteMany(identity);
-    await transporter.sendMail({ to: address, code: emailCode });
-    await RegistrationOTP.create({ name: name.trim(), email: address, phone: number,
-      password: passwordHash, otpHash: verificationSid + ":" + registrationHash(address, number, emailCode, verificationSid),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS) });
-    return res.json({ success: true, message: "Check your email and SMS for both codes." });
-  } catch (error) {
-    console.error("Registration delivery failed", error.name, error.code || "");
-    if ([21608, 572005].includes(error.code)) return fail(400, "Use a phone verified on this Twilio trial account.");
-    if ([60203, 60212, 20429].includes(error.code)) return fail(429, "SMS limit reached. Please try again later.");
-    if (error.name === "TimeoutError") return fail(504, "Verification timed out. Please retry in a minute.");
-    if (Number.isInteger(error.code)) return fail(502, "SMS could not be sent. Trial accounts can only reach verified numbers.");
-    return fail(502, "Registration could not finish. Discard any codes and retry in a minute.");
-  }
+    const otpHash = await deliver(target, "signup");
+    await RegistrationOTP.deleteMany({ email: target.key });
+    await RegistrationOTP.create({ name: name.trim(), email: target.key, phone: target.phone,
+      password: passwordHash, otpHash, expiresAt: new Date(Date.now() + OTP_TTL_MS) });
+    return res.json({ success: true, channel: target.channel });
+  } catch (error) { return deliveryError(res, error, target); }
 };
 
 export const verifyRegistrationOTP = async (req, res) => {
-  const { email, otp, smsOtp } = req.body || {};
-  const fail = (status, message) => res.status(status).json({ success: false, message });
-  if (typeof email !== "string" || ![otp, smsOtp].every(v => typeof v === "string" && /^\d{6}$/.test(v)))
-    return fail(400, "Enter both 6-digit codes from email and SMS.");
+  const target = contact(req.body);
+  if (!target) return wrong(res);
   try {
-    const pending = await RegistrationOTP.findOneAndUpdate({
-      email: email.trim().toLowerCase(), attempts: { $lt: 5 }, expiresAt: { $gt: new Date() }
-    }, { $inc: { attempts: 1 } }, { new: true });
-    if (!pending) return fail(400, "Codes expired or attempts exhausted. Start registration again.");
-    const [sid, digest] = pending.otpHash.split(":");
-    if (!/^VE[0-9a-f]{32}$/i.test(sid) || !/^[0-9a-f]{64}$/.test(digest || ""))
-      return fail(400, "Please request fresh verification codes.");
-    const actual = registrationHash(pending.email, pending.phone, otp, sid);
-    if (!crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(digest, "hex")) ||
-        !(await checkPhoneVerification(pending.phone, sid, smsOtp)))
-      return fail(400, "Invalid email or SMS code. Check both codes.");
-    const claimed = await RegistrationOTP.findOneAndDelete({ _id: pending._id, expiresAt: { $gt: new Date() } });
-    if (!claimed) return fail(400, "Codes expired or already used.");
-    if (await User.exists({ $or: [{ email: claimed.email }, { phone: claimed.phone }] }))
-      return fail(409, "Email or phone already registered. Please log in.");
-    const user = await User.create({ name: claimed.name, email: claimed.email,
-      phone: claimed.phone, password: claimed.password, isVerified: true });
+    const pending = await consume(RegistrationOTP, { email: target.key }, target, "signup", req.body.otp);
+    if (!pending) return wrong(res);
+    if (await User.exists(identity(target))) return fail(res, 409, "Already registered. Please log in.");
+    const user = await User.create({ name: pending.name, email: target.key, phone: target.phone,
+      password: pending.password, isVerified: true });
     return sendToken(user, res, 201);
   } catch (error) {
-    if (error.code === 11000) return fail(409, "Account already registered.");
-    return fail(500, "Unable to complete registration. Please try again.");
+    if (error.code === 11000) return fail(res, 409, "Already registered. Please log in.");
+    return fail(res, 500, "Verification failed. Please try again.");
   }
 };
-
-// ==========================================
-// LOGIN
-// ==========================================
 
 export const loginUser = async (req, res) => {
+  const target = contact(req.body);
+  const password = req.body?.password;
+  if (!target || typeof password !== "string" || !password) return fail(res, 400, "Check your login details.");
   try {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide email and password.",
-      });
-    }
-
-    const user = await User.findOne({
-      email: String(email).trim().toLowerCase(),
-    }).select("+password");
-
-    if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password.",
-      });
-    }
-
+    const user = await User.findOne({ email: target.key }).select("+password");
+    if (!user || !await bcrypt.compare(password, user.password)) return fail(res, 401, "Incorrect login details or sign-in method.");
     return sendToken(user, res);
-  } catch (error) {
-    console.error("Login Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Login failed.",
-    });
-  }
+  } catch { return fail(res, 500, "Unable to log in."); }
 };
-
-// ==========================================
-// FORGOT PASSWORD - SEND OTP TO EMAIL
-// ==========================================
 
 export const forgotPassword = async (req, res) => {
+  const target = contact(req.body);
+  if (!target) return fail(res, 400, "Enter the email or phone used to sign up.");
+  if (unavailable(target)) return fail(res, 503, "Verification unavailable. Please try again later.");
+  if (!allowSend(target)) return fail(res, 429, "Please wait before requesting another code.");
   try {
-    const { email } = req.body;
-
-    if (!email) {
-      return res.status(400).json({
-        success: false,
-        message: "Please enter your registered email address.",
-      });
+    const user = await User.findOne({ email: target.key });
+    if (user) {
+      const otpHash = await deliver(target, "reset");
+      await PasswordResetOTP.findOneAndUpdate({ user: user._id }, { $set: {
+        phone: target.phone, otpHash, attempts: 0, expiresAt: new Date(Date.now() + OTP_TTL_MS)
+      } }, { upsert: true, runValidators: true });
     }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-
-    const user = await User.findOne({
-      email: normalizedEmail,
-    });
-
-    // Generic response to avoid revealing account existence.
-    if (!user) {
-      return res.status(200).json({
-        success: true,
-        message:
-          "If an account exists with this email, a reset OTP will be sent.",
-      });
-    }
-
-    const otp = generateOTP();
-
-    await PasswordResetOTP.deleteOne({
-      user: user._id,
-    });
-
-    await PasswordResetOTP.create({
-      user: user._id,
-      phone: user.phone,
-      otpHash: hashOTP(otp),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS),
-    });
-
-    try {
-      await transporter.sendMail({ to: user.email, code: otp });
-    } catch (emailError) {
-      await PasswordResetOTP.deleteOne({
-        user: user._id,
-      });
-
-      console.error(
-        "Password Reset Email Error:",
-        emailError.message
-      );
-
-      return res.status(502).json({
-        success: false,
-        message: "Unable to send password reset OTP email.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: `Password reset OTP sent to ${user.email}.`,
-    });
-  } catch (error) {
-    console.error("Forgot Password Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to process password reset request.",
-    });
-  }
+    return res.json({ success: true, message: "If the account exists, a reset code will be sent." });
+  } catch (error) { return deliveryError(res, error, target); }
 };
-
-// ==========================================
-// RESET PASSWORD
-// ==========================================
 
 export const resetPassword = async (req, res) => {
+  const target = contact(req.body);
+  if (!target) return wrong(res);
+  if (!validPassword(req.body.newPassword)) return fail(res, 400, passwordHint);
   try {
-    const { email, otp, newPassword } = req.body;
-
-    if (
-      !email ||
-      !/^\d{6}$/.test(String(otp || "")) ||
-      !newPassword
-    ) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Email, 6-digit OTP and new password are required.",
-      });
-    }
-
-    if (String(newPassword).length < 8) {
-      return res.status(400).json({
-        success: false,
-        message: "New password must be at least 8 characters long.",
-      });
-    }
-
-    const user = await User.findOne({
-      email: String(email).trim().toLowerCase(),
-    }).select("+password");
-
-    if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid or expired password reset request.",
-      });
-    }
-
-    const pending = await PasswordResetOTP.findOne({
-      user: user._id,
-    });
-
-    if (!pending) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Reset OTP not found or expired. Please request a new OTP.",
-      });
-    }
-
-    if (pending.expiresAt.getTime() < Date.now()) {
-      await pending.deleteOne();
-
-      return res.status(400).json({
-        success: false,
-        message: "OTP expired. Please request a new one.",
-      });
-    }
-
-    if (pending.attempts >= 5) {
-      await pending.deleteOne();
-
-      return res.status(429).json({
-        success: false,
-        message:
-          "Too many incorrect attempts. Request a new OTP.",
-      });
-    }
-
-    const submittedHash = hashOTP(otp);
-
-    const correct = crypto.timingSafeEqual(
-      Buffer.from(submittedHash, "hex"),
-      Buffer.from(pending.otpHash, "hex")
-    );
-
-    if (!correct) {
-      pending.attempts += 1;
-      await pending.save();
-
-      return res.status(400).json({
-        success: false,
-        message: "Invalid OTP.",
-      });
-    }
-
-    user.password = await bcrypt.hash(newPassword, 12);
-
+    const user = await User.findOne({ email: target.key }).select("+password");
+    if (!user || !await consume(PasswordResetOTP, { user: user._id }, target, "reset", req.body.otp)) return wrong(res);
+    user.password = await bcrypt.hash(req.body.newPassword, 12);
     await user.save();
-    await pending.deleteOne();
-
-    return res.status(200).json({
-      success: true,
-      message:
-        "Password reset successfully. Please login with your new password.",
-    });
-  } catch (error) {
-    console.error("Reset Password Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to reset password.",
-    });
-  }
+    return res.json({ success: true, message: "Password updated. Please log in." });
+  } catch { return fail(res, 500, "Unable to reset password. Please try again."); }
 };
-
-// ==========================================
-// LOGOUT
-// ==========================================
 
 export const logoutUser = async (req, res) => {
   res.cookie("token", "", {
@@ -384,7 +212,7 @@ export const getMe = async (req, res) => {
     user: {
       id: req.user._id,
       name: req.user.name,
-      email: req.user.email,
+      email: emailFor(req.user),
       phone: req.user.phone || "",
       profileImage: req.user.profileImage,
     },
