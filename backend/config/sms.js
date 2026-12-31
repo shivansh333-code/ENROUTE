@@ -67,3 +67,43 @@ export const hashOTP = (otp) =>
   crypto.createHash("sha256").update(String(otp)).digest("hex");
 
 export const normalizePhoneNumber = normalizePhone;
+
+export const verifyReady = () =>
+  /^VA[0-9a-f]{32}$/i.test(process.env.TWILIO_VERIFY_SERVICE_SID?.trim() || "") &&
+  ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "JWT_SECRET"].every(key => process.env[key]?.trim());
+
+async function verifyRequest(action, fields) {
+  if (!verifyReady()) throw new Error("Phone verification unavailable");
+  const service = process.env.TWILIO_VERIFY_SERVICE_SID.trim();
+  const credentials = Buffer.from(process.env.TWILIO_ACCOUNT_SID.trim() + ":" +
+    process.env.TWILIO_AUTH_TOKEN.trim()).toString("base64");
+  const response = await fetch("https://verify.twilio.com/v2/Services/" + service + "/" + action, {
+    method: "POST",
+    headers: { Authorization: "Basic " + credentials, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields),
+    signal: AbortSignal.timeout(15000)
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    const code = Number(result.code);
+    console.error("Twilio Verify rejected", action, response.status, code);
+    if (action === "VerificationCheck" && response.status === 404) return null;
+    const error = new Error("Twilio verification failed");
+    error.code = code;
+    throw error;
+  }
+  if (result.service_sid !== service || result.to !== fields.To || !/^VE[0-9a-f]{32}$/i.test(result.sid))
+    throw new Error("Unexpected verification response");
+  return result;
+}
+
+export async function startPhoneVerification(phone) {
+  const result = await verifyRequest("Verifications", { To: phone, Channel: "sms" });
+  if (result.status !== "pending") throw new Error("Verification not started");
+  return result.sid;
+}
+
+export async function checkPhoneVerification(phone, sid, code) {
+  const result = await verifyRequest("VerificationCheck", { To: phone, Code: code });
+  return result?.status === "approved" && result.sid === sid;
+}
