@@ -1,4 +1,5 @@
 
+import { verifyReady } from "../config/sms.js";
 import express from "express";
 import mailer from "../config/email.js";
 
@@ -25,8 +26,7 @@ router.post("/claim-delivery", (req, res) => {
 });
 
 router.get("/registration-status", (_req, res) => {
-  const available = ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER", "JWT_SECRET"]
-    .every(key => Boolean(process.env[key]?.trim()));
+  const available = verifyReady();
   res.set("Cache-Control", "no-store").json({ available });
 });
 
