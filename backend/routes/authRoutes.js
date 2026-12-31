@@ -24,6 +24,12 @@ router.post("/claim-delivery", (req, res) => {
   return res.json(delivery);
 });
 
+router.get("/registration-status", (_req, res) => {
+  const available = ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER", "JWT_SECRET"]
+    .every(key => Boolean(process.env[key]?.trim()));
+  res.set("Cache-Control", "no-store").json({ available });
+});
+
 router.post("/register", registerUser);
 router.post("/verify-otp", verifyRegistrationOTP);
 
