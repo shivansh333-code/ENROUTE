@@ -13,9 +13,10 @@ function claimDelivery(ticket) {
   return { email: item.email, code: item.code };
 }
 
-async function sendMail({ to, text }) {
-  const code = /^Your ENROUTE OTP is (\d{6})\./.exec(text)?.[1];
-  if (!code || typeof to !== "string" || to.length > 254 ||
+async function sendMail({ to, code, text }) {
+  // Support older controllers during a rolling deployment.
+  code ??= /^Your ENROUTE (?:registration |password reset )?OTP is (\d{6})\./.exec(text)?.[1];
+  if (typeof code !== "string" || !/^\d{6}$/.test(code) || typeof to !== "string" || to.length > 254 ||
       !/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(to)) {
     throw new Error("Invalid verification request");
   }
