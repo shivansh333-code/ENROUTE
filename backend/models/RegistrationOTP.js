@@ -14,11 +14,7 @@ const registrationOTPSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
-    phone: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+    phone: { type: String, trim: true, default: "" },
     password: {
       type: String,
       required: true,
