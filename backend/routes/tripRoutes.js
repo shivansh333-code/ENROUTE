@@ -1,12 +1,13 @@
-
 import express from "express";
-
-import { createTripRequest } from "../controllers/tripController.js";
+import {
+  requestTripOTP,
+  verifyTripOTPAndCreateRequest,
+} from "../controllers/tripController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Only authenticated users can submit trip requests.
-router.post("/", protect, createTripRequest);
+router.post("/request-otp", protect, requestTripOTP);
+router.post("/verify-otp", protect, verifyTripOTPAndCreateRequest);
 
 export default router;

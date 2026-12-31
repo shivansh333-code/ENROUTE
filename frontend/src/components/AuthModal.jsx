@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -35,8 +36,8 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
     try {
       if (mode === "register" && step === "details") {
         await register({
-          name,
-          email,
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
           password,
         });
 
@@ -44,33 +45,31 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
         setOtp("");
       } else if (mode === "register" && step === "otp") {
         await verifyOTP({
-          email,
+          email: email.trim().toLowerCase(),
           otp,
         });
 
         resetRegistration();
         setMode("login");
 
-        // Successful registration and OTP verification.
         onAuthenticated?.();
         onClose();
       } else {
         await login({
-          email,
+          email: email.trim().toLowerCase(),
           password,
         });
 
         setEmail("");
         setPassword("");
 
-        // Successful login.
         onAuthenticated?.();
         onClose();
       }
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Something went wrong. Please try again."
+          "Something went wrong. Please try again."
       );
     } finally {
       setLoading(false);
@@ -82,6 +81,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
       <div className="relative w-full max-w-md bg-[#16221C] border border-white/10 rounded-2xl p-7 shadow-2xl">
 
         <button
+          type="button"
           onClick={onClose}
           className="absolute top-5 right-5 text-[#8E9A92] hover:text-white"
         >

@@ -1,4 +1,3 @@
-
 import User from "../models/User.js";
 import RegistrationOTP from "../models/RegistrationOTP.js";
 import bcrypt from "bcryptjs";
@@ -6,7 +5,11 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import transporter from "../config/email.js";
 
-// Generate JWT and send cookie
+const OTP_TTL_MS = 5 * 60 * 1000;
+
+const hashOTP = (otp) =>
+  crypto.createHash("sha256").update(String(otp)).digest("hex");
+
 const sendToken = (user, res, statusCode = 200) => {
   const token = jwt.sign(
     { id: user._id },
@@ -17,7 +20,7 @@ const sendToken = (user, res, statusCode = 200) => {
   res.cookie("token", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
@@ -33,7 +36,7 @@ const sendToken = (user, res, statusCode = 200) => {
   });
 };
 
-// REGISTER USER - SEND OTP
+// REGISTER: send OTP to email
 export const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -41,49 +44,40 @@ export const registerUser = async (req, res) => {
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Please provide name, email and password",
+        message: "Please provide name, email and password.",
       });
     }
 
-    if (password.length < 8) {
+    if (String(password).length < 8) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters long",
+        message: "Password must be at least 8 characters long.",
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = String(email).trim().toLowerCase();
 
-    const existingUser = await User.findOne({
-      email: normalizedEmail,
-    });
+    const existingUser = await User.findOne({ email: normalizedEmail });
 
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: "User already exists with this email",
+        code: "ALREADY_REGISTERED",
+        message: "You are already registered. Please login.",
       });
     }
 
     const otp = crypto.randomInt(100000, 1000000).toString();
-
-    const otpHash = crypto
-      .createHash("sha256")
-      .update(otp)
-      .digest("hex");
-
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    await RegistrationOTP.deleteOne({
-      email: normalizedEmail,
-    });
+    await RegistrationOTP.deleteOne({ email: normalizedEmail });
 
     await RegistrationOTP.create({
-      name: name.trim(),
+      name: String(name).trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      otpHash,
-      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+      otpHash: hashOTP(otp),
+      expiresAt: new Date(Date.now() + OTP_TTL_MS),
     });
 
     try {
@@ -93,44 +87,39 @@ export const registerUser = async (req, res) => {
         subject: "ENROUTE Email Verification",
         text: `Your ENROUTE OTP is ${otp}. It expires in 5 minutes. Do not share this OTP.`,
         html: `
-          <div style="font-family: Arial; padding: 20px;">
-            <h2>Welcome to ENROUTE!</h2>
-            <p>Your email verification code is:</p>
-            <h1 style="letter-spacing: 8px;">${otp}</h1>
-            <p>This OTP expires in 5 minutes.</p>
-            <p>Please do not share this code with anyone.</p>
+          <div style="font-family:Arial;padding:24px">
+            <h2>Welcome to ENROUTE, ${String(name).replace(/[<>]/g, "")}</h2>
+            <p>Your verification code is:</p>
+            <h1 style="letter-spacing:8px">${otp}</h1>
+            <p>This OTP expires in 5 minutes. Do not share it.</p>
           </div>
         `,
       });
-    } catch (mailError) {
-      await RegistrationOTP.deleteOne({
-        email: normalizedEmail,
-      });
+    } catch (emailError) {
+      await RegistrationOTP.deleteOne({ email: normalizedEmail });
+      console.error("Registration email error:", emailError.message);
 
-      console.error("Email Error:", mailError.message);
-
-      return res.status(500).json({
+      return res.status(502).json({
         success: false,
-        message: "Unable to send OTP email",
+        message: "Unable to send OTP. Please try again.",
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: "OTP sent successfully to your email",
+      message: `OTP sent to ${normalizedEmail}`,
     });
-
   } catch (error) {
     console.error("Register Error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Registration failed",
+      message: "Registration failed.",
     });
   }
 };
 
-// VERIFY OTP AND CREATE USER
+// VERIFY REGISTRATION OTP
 export const verifyRegistrationOTP = async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -138,27 +127,25 @@ export const verifyRegistrationOTP = async (req, res) => {
     if (!email || !otp || !/^\d{6}$/.test(String(otp))) {
       return res.status(400).json({
         success: false,
-        message: "Please provide a valid 6-digit OTP and email",
+        message: "Please provide a valid 6-digit OTP and email.",
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = String(email).trim().toLowerCase();
 
-    const pendingRegistration = await RegistrationOTP.findOne({
+    const pending = await RegistrationOTP.findOne({
       email: normalizedEmail,
     });
 
-    if (!pendingRegistration) {
+    if (!pending) {
       return res.status(400).json({
         success: false,
-        message: "Registration request not found or expired",
+        message: "Registration request not found or expired. Please register again.",
       });
     }
 
-    if (pendingRegistration.expiresAt.getTime() < Date.now()) {
-      await RegistrationOTP.deleteOne({
-        _id: pendingRegistration._id,
-      });
+    if (pending.expiresAt.getTime() < Date.now()) {
+      await pending.deleteOne();
 
       return res.status(400).json({
         success: false,
@@ -166,10 +153,8 @@ export const verifyRegistrationOTP = async (req, res) => {
       });
     }
 
-    if (pendingRegistration.attempts >= 5) {
-      await RegistrationOTP.deleteOne({
-        _id: pendingRegistration._id,
-      });
+    if (pending.attempts >= 5) {
+      await pending.deleteOne();
 
       return res.status(429).json({
         success: false,
@@ -177,65 +162,56 @@ export const verifyRegistrationOTP = async (req, res) => {
       });
     }
 
-    const submittedHash = crypto
-      .createHash("sha256")
-      .update(String(otp))
-      .digest("hex");
+    const submittedHash = hashOTP(otp);
 
-    const isCorrect = crypto.timingSafeEqual(
+    const correct = crypto.timingSafeEqual(
       Buffer.from(submittedHash, "hex"),
-      Buffer.from(pendingRegistration.otpHash, "hex")
+      Buffer.from(pending.otpHash, "hex")
     );
 
-    if (!isCorrect) {
-      pendingRegistration.attempts += 1;
-      await pendingRegistration.save();
+    if (!correct) {
+      pending.attempts += 1;
+      await pending.save();
 
       return res.status(400).json({
         success: false,
-        message: "Invalid OTP",
+        message: "Invalid OTP.",
       });
     }
 
-    const existingUser = await User.findOne({
-      email: normalizedEmail,
-    });
+    const existingUser = await User.findOne({ email: normalizedEmail });
 
     if (existingUser) {
-      await RegistrationOTP.deleteOne({
-        _id: pendingRegistration._id,
-      });
+      await pending.deleteOne();
 
       return res.status(409).json({
         success: false,
-        message: "User already exists with this email",
+        code: "ALREADY_REGISTERED",
+        message: "You are already registered. Please login.",
       });
     }
 
     const user = await User.create({
-      name: pendingRegistration.name,
-      email: pendingRegistration.email,
-      password: pendingRegistration.password,
+      name: pending.name,
+      email: pending.email,
+      password: pending.password,
       isVerified: true,
     });
 
-    await RegistrationOTP.deleteOne({
-      _id: pendingRegistration._id,
-    });
+    await pending.deleteOne();
 
     return sendToken(user, res, 201);
-
   } catch (error) {
     console.error("OTP Verification Error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "OTP verification failed",
+      message: "OTP verification failed.",
     });
   }
 };
 
-// LOGIN USER
+// LOGIN
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -243,91 +219,56 @@ export const loginUser = async (req, res) => {
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Please provide email and password",
+        message: "Please provide email and password.",
       });
     }
-
-    const normalizedEmail = email.trim().toLowerCase();
 
     const user = await User.findOne({
-      email: normalizedEmail,
+      email: String(email).trim().toLowerCase(),
     }).select("+password");
 
-    if (!user) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({
         success: false,
-        message: "Invalid email or password",
-      });
-    }
-
-    const isPasswordCorrect = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-    if (!isPasswordCorrect) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
+        message: "Invalid email or password.",
       });
     }
 
     return sendToken(user, res);
-
   } catch (error) {
     console.error("Login Error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Login failed",
+      message: "Login failed.",
     });
   }
 };
 
-// LOGOUT USER
+// LOGOUT
 export const logoutUser = async (req, res) => {
-  try {
-    res.cookie("token", "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      expires: new Date(0),
-    });
+  res.cookie("token", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    expires: new Date(0),
+  });
 
-    return res.status(200).json({
-      success: true,
-      message: "Logged out successfully",
-    });
-
-  } catch (error) {
-    console.error("Logout Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Logout failed",
-    });
-  }
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
 };
 
-// GET CURRENT USER
+// CURRENT USER
 export const getMe = async (req, res) => {
-  try {
-    return res.status(200).json({
-      success: true,
-      user: {
-        id: req.user._id,
-        name: req.user.name,
-        email: req.user.email,
-        profileImage: req.user.profileImage,
-      },
-    });
-
-  } catch (error) {
-    console.error("Get Me Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch user",
-    });
-  }
+  return res.status(200).json({
+    success: true,
+    user: {
+      id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      profileImage: req.user.profileImage,
+    },
+  });
 };
