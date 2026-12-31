@@ -26,6 +26,26 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [availability, setAvailability] = useState("checking");
+  const [retry, setRetry] = useState(0);
+  React.useEffect(() => {
+    if (!isOpen || mode !== "register" || step !== "details") return;
+    const controller = new AbortController();
+    setAvailability("checking");
+    fetch("/api/auth/registration-status", { signal: controller.signal, cache: "no-store" })
+      .then(response => {
+        if (!response.ok) throw new Error("Unavailable");
+        return response.json();
+      })
+      .then(({ available }) => {
+        if (!controller.signal.aborted) setAvailability(available ? "ready" : "paused");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailability("error");
+      });
+    return () => controller.abort();
+  }, [isOpen, mode, step, retry]);
+
   if (!isOpen) return null;
 
   const clearMessages = () => setError("");
@@ -148,6 +168,16 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
           </p>
         </div>
 
+        {isRegistration && !isOTP && availability !== "ready" ? (
+          <div role="status" className="text-center text-sm text-[#D5CEBF] space-y-4">
+            <p>{availability === "checking" ? "Checking phone verification…"
+              : availability === "paused" ? "Signups are paused until SMS verification is available. Existing users can still log in."
+              : "We couldn't check signup availability. Please try again."}</p>
+            {availability !== "checking" && (
+              <button type="button" className="underline underline-offset-4" onClick={() => setRetry(n => n + 1)}>Check again</button>
+            )}
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
 
           {isRegistration && !isOTP && (
@@ -287,6 +317,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
               : "Send Reset OTP"}
           </button>
         </form>
+        )}
 
         {mode === "login" && (
           <div className="text-center mt-4">
@@ -329,6 +360,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthenticated }) => {
             <button
               type="button"
               onClick={() => {
+                setAvailability("checking");
                 setMode(mode === "login" ? "register" : "login");
                 setStep("details");
                 setOtp("");
